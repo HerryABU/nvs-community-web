@@ -3,7 +3,7 @@
 > 由 `scripts/gen-db-doc.py` 依据实际库结构 + 模型自动生成，**请勿手工修改**；
 > 改模型后重新生成即可。用途说明见 [`DATABASE.md`](DATABASE.md)。
 
-共 197 张表、2249 个字段。
+共 197 张表、2260 个字段。
 
 ## 账号与用户
 
@@ -56,7 +56,7 @@
 
 ### `user_audit_logs`
 
-用户操作审计：登录、改密、提权等，含 IP/UA 与结果（行数 757）
+用户操作审计：登录、改密、提权等，含 IP/UA 与结果（行数 772）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -286,7 +286,7 @@
 | `comments_enabled` | NUMERIC |  |
 | `like_count` | INTEGER |  |
 
-索引：`idx_novels_deleted_at`、`idx_novels_derivative_origin_id`、`idx_novels_read_permission`、`idx_novels_mode`、`idx_novels_category`、`idx_novels_author_status`
+索引：`idx_novels_read_permission`、`idx_novels_mode`、`idx_novels_category`、`idx_novels_author_status`、`idx_novels_deleted_at`、`idx_novels_derivative_origin_id`
 
 ### `novel_categories`
 
@@ -1569,6 +1569,11 @@ OC 群每日预算消耗（行数 0）
 | `tls_skip_verify` | NUMERIC |  |
 | `sdk_origin_auth` | NUMERIC |  |
 | `wx_appid` | TEXT |  |
+| `o_auth_redirect_map` | TEXT |  |
+| `passthrough` | NUMERIC |  |
+| `response_strip` | TEXT |  |
+| `iframe_bridge` | TEXT |  |
+| `visibility` | TEXT |  |
 
 索引：`idx_selfhost_routes_project_id`、`idx_selfhost_routes_prefix`、`idx_selfhost_routes_enabled`、`idx_selfhost_routes_status`
 
@@ -1611,6 +1616,12 @@ OC 群每日预算消耗（行数 0）
 | `tls_skip_verify` | NUMERIC |  |
 | `sdk_origin_auth` | NUMERIC |  |
 | `wx_appid` | TEXT |  |
+| `o_auth_redirect_map` | TEXT |  |
+| `passthrough` | NUMERIC |  |
+| `response_strip` | TEXT |  |
+| `iframe_bridge` | TEXT |  |
+| `visibility` | TEXT |  |
+| `timeout` | INTEGER |  |
 
 索引：`idx_selfhost_direct_routes_prefix`、`idx_selfhost_direct_routes_enabled`
 
@@ -2917,7 +2928,7 @@ XSS 过滤规则（行数 0）
 
 ### `honeypot_events`
 
-蜜罐事件（诱饵、方法、路径、指纹）（行数 561）
+蜜罐事件（诱饵、方法、路径、指纹）（行数 574）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3286,7 +3297,7 @@ API Key 异常告警与确认（行数 0）
 
 ### `api_access_logs`
 
-API 访问日志（身份、路径、状态码、IP）（行数 132）
+API 访问日志（身份、路径、状态码、IP）（行数 139）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3346,7 +3357,7 @@ API 访问日志（身份、路径、状态码、IP）（行数 132）
 
 ### `channel_balance_samples`
 
-上游渠道余额采样（用于额度预警）（行数 1072）
+上游渠道余额采样（用于额度预警）（行数 1164）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3829,7 +3840,7 @@ API 访问日志（身份、路径、状态码、IP）（行数 132）
 
 ### `web_access_logs`
 
-全站访问日志（UA 族、路径、IP、身份）（行数 62302）
+全站访问日志（UA 族、路径、IP、身份）（行数 63596）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3950,7 +3961,7 @@ API 访问日志（身份、路径、状态码、IP）（行数 132）
 
 ### `federated_inbound`
 
-入站请求统计（来源、端点、计数）（行数 17）
+入站请求统计（来源、端点、计数）（行数 18）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
