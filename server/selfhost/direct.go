@@ -10,24 +10,32 @@ import (
 
 	"gorm.io/gorm"
 	"nvs-server/models"
+	"nvs-server/selfhost/gate"
 	"nvs-server/selfhost/target"
 )
 
 type DirectRoute struct {
-	ID            uint      `gorm:"primaryKey" json:"id"`
-	Prefix        string    `gorm:"size:128;not null;uniqueIndex" json:"prefix"`
-	Port          int       `gorm:"not null" json:"port"` // 本机端口 1..65535
-	RootPath      string    `gorm:"size:256;default:''" json:"root_path"`
-	TargetURL     string    `gorm:"size:512;default:''" json:"target_url"` // 可选完整目标；管理员可用它配置自指/嵌套路由
-	CookieHat     string    `gorm:"size:64;default:''" json:"cookie_hat"`  // GWh 同款 cookie 帽子前缀（如 app__）
-	DropForeign   bool      `gorm:"default:false" json:"drop_foreign_cookies"`
-	TLSSkipVerify bool      `gorm:"default:false" json:"tls_insecure_skip_verify"`
-	SDKOriginAuth bool      `gorm:"default:false" json:"sdk_origin_auth"`
-	WXAppid       string    `gorm:"size:64;default:''" json:"wx_appid"`
-	Enabled       bool      `gorm:"default:true;index" json:"enabled"`
-	Description   string    `gorm:"size:512;default:''" json:"description"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            uint   `gorm:"primaryKey" json:"id"`
+	Prefix        string `gorm:"size:128;not null;uniqueIndex" json:"prefix"`
+	Port          int    `gorm:"not null" json:"port"` // 本机端口 1..65535
+	RootPath      string `gorm:"size:256;default:''" json:"root_path"`
+	TargetURL     string `gorm:"size:512;default:''" json:"target_url"` // 可选完整目标；管理员可用它配置自指/嵌套路由
+	CookieHat     string `gorm:"size:64;default:''" json:"cookie_hat"`  // GWh 同款 cookie 帽子前缀（如 app__）
+	DropForeign   bool   `gorm:"default:false" json:"drop_foreign_cookies"`
+	TLSSkipVerify bool   `gorm:"default:false" json:"tls_insecure_skip_verify"`
+	SDKOriginAuth bool   `gorm:"default:false" json:"sdk_origin_auth"`
+	WXAppid       string `gorm:"size:64;default:''" json:"wx_appid"`
+	// 以下为 GWh models.Route 同款调参 + NVS 可见性开关。
+	OAuthRedirectMap string    `gorm:"size:1000;default:''" json:"oauth_redirect_map"`
+	Passthrough      bool      `gorm:"default:false" json:"passthrough"`
+	ResponseStrip    string    `gorm:"size:1000;default:''" json:"response_strip"`
+	IframeBridge     string    `gorm:"size:1000;default:''" json:"iframe_bridge"`
+	Visibility       string    `gorm:"size:16;default:'public'" json:"visibility"` // public/login/admin，外人可见性
+	Timeout          int       `gorm:"default:10" json:"timeout"`                  // 转发超时（秒），1..120
+	Enabled          bool      `gorm:"default:true;index" json:"enabled"`
+	Description      string    `gorm:"size:512;default:''" json:"description"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 func (DirectRoute) TableName() string { return "selfhost_direct_routes" }
@@ -71,6 +79,10 @@ func SaveDirectRoute(in DirectRoute) (*DirectRoute, error) {
 	in.RootPath = normalizeRootPath(in.RootPath)
 	in.CookieHat = strings.TrimSpace(in.CookieHat)
 	in.TargetURL = strings.TrimSpace(in.TargetURL)
+	in.Visibility = gate.Normalize(in.Visibility)
+	if in.Timeout < 1 || in.Timeout > 120 {
+		in.Timeout = 10
+	}
 	if in.TargetURL != "" {
 		p, err := target.Parse(in.TargetURL)
 		if err != nil || (p.Scheme != "http" && p.Scheme != "https") {

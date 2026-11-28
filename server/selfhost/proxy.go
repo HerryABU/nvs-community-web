@@ -71,6 +71,8 @@ func InvalidateRoutes() {
 			Timeout:   r.Timeout,
 			Status:    proxycore.StatusActive,
 			CookieHat: r.CookieHat, DropForeign: r.DropForeign, TLSSkipVerify: r.TLSSkipVerify, SDKOriginAuth: r.SDKOriginAuth, WXAppid: r.WXAppid,
+			OAuthRedirectMap: r.OAuthRedirectMap, Passthrough: r.Passthrough, ResponseStrip: r.ResponseStrip, IframeBridge: r.IframeBridge,
+			Visibility: r.Visibility,
 		})
 	}
 	// 管理员直接指派的本机端口路由（无需项目审核，只由管理员配置）。
@@ -83,9 +85,15 @@ func InvalidateRoutes() {
 				target += d.RootPath
 			}
 		}
+		timeout := d.Timeout // 旧库该列可能为 0（AutoMigrate 新加列），兜底为原先硬编码的 10s
+		if timeout <= 0 {
+			timeout = 10
+		}
 		core = append(core, proxycore.Route{
-			Prefix: strings.TrimPrefix(d.Prefix, "/"), Target: target, Timeout: 10, Status: proxycore.StatusActive,
+			Prefix: strings.TrimPrefix(d.Prefix, "/"), Target: target, Timeout: timeout, Status: proxycore.StatusActive,
 			CookieHat: d.CookieHat, DropForeign: d.DropForeign, TLSSkipVerify: d.TLSSkipVerify, SDKOriginAuth: d.SDKOriginAuth, WXAppid: d.WXAppid,
+			OAuthRedirectMap: d.OAuthRedirectMap, Passthrough: d.Passthrough, ResponseStrip: d.ResponseStrip, IframeBridge: d.IframeBridge,
+			Visibility: d.Visibility,
 		})
 	}
 	// 联邦站点的外站路径反代：/fed/<siteID>/... → 源站根，复用 proxycore 的

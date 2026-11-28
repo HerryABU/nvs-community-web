@@ -138,22 +138,28 @@ func (Project) TableName() string { return "selfhost_projects" }
 
 // Route 反向代理路由（一个项目一条，后台独立管理页维护）。
 type Route struct {
-	ID            uint      `gorm:"primaryKey" json:"id"`
-	ProjectID     uint      `gorm:"not null;uniqueIndex" json:"project_id"`
-	Prefix        string    `gorm:"size:128;not null;uniqueIndex" json:"prefix"` // /demo、/a/b
-	Target        string    `gorm:"size:512;not null" json:"target"`
-	StripPrefix   bool      `gorm:"default:true" json:"strip_prefix"`
-	Timeout       int       `gorm:"default:10" json:"timeout"` // 秒，1..120
-	Enabled       bool      `gorm:"default:false;index" json:"enabled"`
-	Status        string    `gorm:"size:16;default:stopped;index" json:"status"`
-	CookieHat     string    `gorm:"size:64;default:''" json:"cookie_hat"` // GWh 同款帽子（请求侧脱帽 + 响应侧加帽）
-	DropForeign   bool      `gorm:"default:false" json:"drop_foreign_cookies"`
-	TLSSkipVerify bool      `gorm:"default:false" json:"tls_insecure_skip_verify"`
-	SDKOriginAuth bool      `gorm:"default:false" json:"sdk_origin_auth"`
-	WXAppid       string    `gorm:"size:64;default:''" json:"wx_appid"`
-	LastError     string    `gorm:"size:512;default:''" json:"last_error"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            uint   `gorm:"primaryKey" json:"id"`
+	ProjectID     uint   `gorm:"not null;uniqueIndex" json:"project_id"`
+	Prefix        string `gorm:"size:128;not null;uniqueIndex" json:"prefix"` // /demo、/a/b
+	Target        string `gorm:"size:512;not null" json:"target"`
+	StripPrefix   bool   `gorm:"default:true" json:"strip_prefix"`
+	Timeout       int    `gorm:"default:10" json:"timeout"` // 秒，1..120
+	Enabled       bool   `gorm:"default:false;index" json:"enabled"`
+	Status        string `gorm:"size:16;default:stopped;index" json:"status"`
+	CookieHat     string `gorm:"size:64;default:''" json:"cookie_hat"` // GWh 同款帽子（请求侧脱帽 + 响应侧加帽）
+	DropForeign   bool   `gorm:"default:false" json:"drop_foreign_cookies"`
+	TLSSkipVerify bool   `gorm:"default:false" json:"tls_insecure_skip_verify"`
+	SDKOriginAuth bool   `gorm:"default:false" json:"sdk_origin_auth"`
+	WXAppid       string `gorm:"size:64;default:''" json:"wx_appid"`
+	// 以下为 GWh models.Route 同款调参 + NVS 可见性开关。
+	OAuthRedirectMap string    `gorm:"size:1000;default:''" json:"oauth_redirect_map"`
+	Passthrough      bool      `gorm:"default:false" json:"passthrough"`
+	ResponseStrip    string    `gorm:"size:1000;default:''" json:"response_strip"`
+	IframeBridge     string    `gorm:"size:1000;default:''" json:"iframe_bridge"`
+	Visibility       string    `gorm:"size:16;default:'public'" json:"visibility"` // public/login/admin
+	LastError        string    `gorm:"size:512;default:''" json:"last_error"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 func (Route) TableName() string { return "selfhost_routes" }

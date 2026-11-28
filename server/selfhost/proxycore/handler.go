@@ -13,9 +13,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nvs-server/selfhost/gate"
 	"nvs-server/selfhost/hopguard"
 	"nvs-server/selfhost/rewrite"
 )
+
+// authAllowed 按路由的 visibility 配置执行「外人可见」门禁；
+// 三种入口（子域名 / 官方域名 / 路径）在拿到 entry 后统一调用。
+func authAllowed(c *gin.Context, visibility string) bool {
+	ok, why := gate.Allowed(c, visibility)
+	if !ok {
+		gate.Reject(c, why)
+	}
+	return ok
+}
 
 // 跨 HTTP 自指链需要把最外层前缀与原始路径带过每一跳，否则第二跳会用 /target
 // 重写已经带 /alias 的响应，导致 <base>/shim 降级成内层服务名。
@@ -109,6 +120,9 @@ func (m *Manager) Handle(c *gin.Context) {
 				c.JSON(http.StatusServiceUnavailable, gin.H{"code": http.StatusServiceUnavailable, "message": "route disabled"})
 				return
 			}
+			if !authAllowed(c, entry.Route.Visibility) {
+				return
+			}
 			m.serve(c, entry, entry.SubProxy, prefix, path, clientIP)
 			return
 		}
@@ -119,6 +133,9 @@ func (m *Manager) Handle(c *gin.Context) {
 	if _, entry, ok := m.matchTargetHost(c.Request.Host); ok {
 		if entry.Route.Status != StatusActive {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"code": http.StatusServiceUnavailable, "message": "route disabled"})
+			return
+		}
+		if !authAllowed(c, entry.Route.Visibility) {
 			return
 		}
 		m.serve(c, entry, entry.SubProxy, "", path, clientIP)
@@ -133,6 +150,9 @@ func (m *Manager) Handle(c *gin.Context) {
 	}
 	if entry.Route.Status != StatusActive {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"code": http.StatusServiceUnavailable, "message": "route disabled"})
+		return
+	}
+	if !authAllowed(c, entry.Route.Visibility) {
 		return
 	}
 	// 请求侧链头由 Director 按 GWh 规则逐跳累加；本进程内一次剥掉多个服务名
