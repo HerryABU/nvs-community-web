@@ -629,3 +629,45 @@ func TestShimWXAppidHook(t *testing.T) {
 		}
 	}
 }
+
+// TestShimIframeBridge iframe 透传：顶层页面 hostname 非官方域名时创建
+// src=官方域名的全屏 iframe；被 X-Frame-Options 拒时超时回退。未配置注入 null。
+func TestShimIframeBridge(t *testing.T) {
+	plain := New("fanq", "", "fanqienovel.com").prefixShim()
+	if !strings.Contains(plain, "var IFRAME_BRIDGE=null") {
+		t.Error("未配置时应注入 null")
+	}
+	rw := New("fanq", "", "fanqienovel.com")
+	rw.SetIframeBridge(`{"origin":"https://fanqienovel.com","host":"fanqienovel.com","timeout":8000,"mode":"auto"}`)
+	shim := rw.prefixShim()
+	for _, s := range []string{
+		`"origin":"https://fanqienovel.com"`,
+		"window===window.top",
+		"location.hostname!==IFRAME_BRIDGE.host",
+		"data-gateway-iframe-bridge",
+		"if(!done&&f.parentNode)f.parentNode.removeChild(f)",
+	} {
+		if !strings.Contains(shim, s) {
+			t.Errorf("shim 缺少 iframe 桥接片段 %q", s)
+		}
+	}
+}
+
+// TestShimOAuthRedirectMap 通用 OAuth 回调域名映射：未配置注入 null，配置后注入映射 JSON。
+func TestShimOAuthRedirectMap(t *testing.T) {
+	plain := New("dps", "", "chat.deepseek.com").prefixShim()
+	if !strings.Contains(plain, "var REDIRECT_MAP=null") {
+		t.Error("未配置时应注入 null")
+	}
+	rw := New("dps", "", "chat.deepseek.com")
+	rw.SetOAuthRedirectMap(`{"chat-dev.deepseek.com":"chat.deepseek.com"}`)
+	shim := rw.prefixShim()
+	for _, s := range []string{
+		`"chat-dev.deepseek.com":"chat.deepseek.com"`,
+		"function mapRedirectHost",
+	} {
+		if !strings.Contains(shim, s) {
+			t.Errorf("shim 缺少域名映射片段 %q", s)
+		}
+	}
+}

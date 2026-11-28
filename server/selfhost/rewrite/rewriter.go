@@ -44,6 +44,19 @@ type Rewriter struct {
 	origin string // SDK 回调回源的原站 origin（如 https://chat.deepseek.com）；空=补网关前缀
 	// wxAppid 非空时，shim hook WxLogin 构造参数，把 appid 换成该官方值。
 	wxAppid string
+	// oauthRedirectMap 通用 OAuth 回调域名替换（JSON: {旧域名:新域名}）。
+	oauthRedirectMap string
+	// passthrough 为 true 时完全零改写：不注入 shim、不改前缀、不删 cookie——
+	// 响应字节（除 WAF 挑战的路径补全外）原样透传，用于反爬严格站点。
+	passthrough bool
+	// stripHeaders 要删除的响应头名（大小写不敏感）；stripCookies 要删除的 cookie 名前缀。
+	stripHeaders []string
+	stripCookies []string
+	// cspNonce 从上游 Content-Security-Policy 提取的 nonce，注入 shim 时复用，
+	// 否则严格 CSP（strict-dynamic）会拒绝执行我们注入的脚本。
+	cspNonce string
+	// iframeBridge 官方域名 iframe 透传配置（JSON）。
+	iframeBridge string
 }
 
 // New 创建改写器：prefix 为网关对外前缀（如 java-order），root 为后端根路径，host 为后端 host。
@@ -58,10 +71,22 @@ func NewWithOrigin(prefix, root, host, origin string) *Rewriter {
 	return &Rewriter{prefix: prefix, root: root, host: host, origin: origin}
 }
 
-// NewWithSpoofHost 在创建改写器时指定「分层欺骗」使用的后端 host。
-// 仅当路由开启 spoof_hostname 时调用；它让前端环境判定以为自己跑在官方域名。
 // SetWXAppid 设置微信登录欺骗用的官方 appid（分层欺骗的一部分）。
 func (rw *Rewriter) SetWXAppid(appid string) { rw.wxAppid = appid }
+
+// SetOAuthRedirectMap 设置通用 OAuth 回调域名映射。
+func (rw *Rewriter) SetOAuthRedirectMap(m string) { rw.oauthRedirectMap = m }
+
+// SetStripRules 设置响应头/cookie 删除规则。
+func (rw *Rewriter) SetStripRules(headers, cookies []string) {
+	rw.stripHeaders, rw.stripCookies = headers, cookies
+}
+
+// SetPassthrough 开启完全透传（零改写、零注入）。
+func (rw *Rewriter) SetPassthrough(v bool) { rw.passthrough = v }
+
+// SetIframeBridge 设置 iframe 透传配置。
+func (rw *Rewriter) SetIframeBridge(m string) { rw.iframeBridge = m }
 
 // NewPlain 保留兼容（proxycore 当前不使用；改由代理层自己压缩）。
 func NewPlain(prefix, root, host string) *Rewriter {
@@ -94,8 +119,42 @@ func (rw *Rewriter) Modify(resp *http.Response) error {
 		audit.Status = resp.StatusCode
 		defer func() { audit.Status = resp.StatusCode }()
 	}
-	// 注意：必须带上 origin（SDK 回源）与 spoofHost（分层欺骗），否则嵌套链/链首重建会丢开关。
-	rw = &Rewriter{prefix: full, root: rw.root, host: rw.host, origin: rw.origin, wxAppid: rw.wxAppid}
+	// 注意：必须带上全部开关（origin/wxAppid/oauth/passthrough/strip/csp/iframe），否则嵌套链/链首重建会丢开关。
+	rw = &Rewriter{prefix: full, root: rw.root, host: rw.host, origin: rw.origin, wxAppid: rw.wxAppid, oauthRedirectMap: rw.oauthRedirectMap, passthrough: rw.passthrough, stripHeaders: rw.stripHeaders, stripCookies: rw.stripCookies, cspNonce: extractCSPNonce(resp.Header), iframeBridge: rw.iframeBridge}
+
+	// passthrough：路由级完全透传——删除所有改写/注入动作，字节原样回浏览器。
+	// 用于反爬严格、或自身已处理子路径的站点；此时仍执行 strip 规则（见函数末尾）。
+	if rw.passthrough {
+		rw.applyStripRules(resp)
+		return nil
+	}
+
+	// WAF 反爬挑战页：只补资源路径前缀，绝不注入 shim/改探针内容。
+	// 起点对可疑客户端返回 202 + X-WAF-UUID + 极短 HTML，里面的 probe.js 必须原样执行。
+	if isWAFChallenge(resp) {
+		if audit != nil {
+			audit.MarkSkip("waf_challenge_minimal_rewrite")
+		}
+		mt, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if mt == "text/html" || mt == "application/xhtml+xml" {
+			if _, ok := encodingOf(resp.Header.Get("Content-Encoding")); !ok {
+				return nil
+			}
+			decoded, raw, enc, err := readBody(resp)
+			if err != nil {
+				if !errors.Is(err, ErrBodyTooLarge) && len(raw) > 0 {
+					resp.Body = io.NopCloser(bytes.NewReader(raw))
+				}
+				return nil
+			}
+			out := rewriteChallengePaths(decoded, rw.prefix)
+			if bytes.Equal(out, decoded) {
+				return nil
+			}
+			writeBody(resp, out, enc)
+		}
+		return nil
+	}
 
 	// 重定向 Location（无需读 body）
 	if loc := resp.Header.Get("Location"); loc != "" {
@@ -180,6 +239,8 @@ func (rw *Rewriter) Modify(resp *http.Response) error {
 	// 体已改写：换成本网关自算的 ETag（no-cache 再验证），否则客户端可能长期复用旧副本。
 	// 指纹必须带本跳前缀：嵌套链里每一跳都会改写同一份内容，ETag 若只取内容 hash，
 	// 浏览器拿外层 ETag 去内层校验就会误命中 304，拿到外层已过时的一份字节。
+	// 通用删除规则：删指定响应头/cookie（不碰 body）。
+	rw.applyStripRules(resp)
 	if MarkRewrittenScope(resp.Request, resp, decoded, rw.prefix) {
 		return nil
 	}
@@ -223,4 +284,26 @@ func WithGWPath(req *http.Request, gwPath string) *http.Request {
 	ctx := context.WithValue(req.Context(), gwPathKey{}, gwPath)
 	*req = *req.WithContext(ctx)
 	return req
+}
+
+// isWAFChallenge 判断响应是否为 WAF 反爬挑战页，需原样透传给浏览器。
+// 特征（起点实测）：HTTP 202 + X-WAF-UUID / X-WAF-* 头，或 Server: Lego Server。
+// 这类页面的探针 JS（probe.js）必须原样执行才能通过挑战，网关不能注入 shim
+// 或改写任何字节，否则校验失败 → 白屏。
+func isWAFChallenge(resp *http.Response) bool {
+	if resp == nil || resp.StatusCode != http.StatusAccepted {
+		return false
+	}
+	if resp.Header.Get("X-WAF-UUID") != "" {
+		return true
+	}
+	if strings.Contains(strings.ToLower(resp.Header.Get("Server")), "lego server") {
+		return true
+	}
+	for k := range resp.Header {
+		if strings.HasPrefix(strings.ToLower(k), "x-waf-") {
+			return true
+		}
+	}
+	return false
 }

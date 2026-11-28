@@ -38,7 +38,38 @@ const prefixShimTemplate = `(function(){
   var P=__P__;
   var O_AUTH=__O__;
   var WX_APPID=__A__;
+  var REDIRECT_MAP=__M__;
+  var IFRAME_BRIDGE=__IB__;
   if(!P||P==="/")return;
+  // 外站 iframe 透传：顶层页面且 hostname 不是官方域名时，用官方域名 iframe
+  // 承载真实页面——iframe 内 location.hostname 正确，所有按域名判环境的 SDK
+  // （微信/QQ/飞书/字节 SSR）天然走生产配置。需把官方域名 DNS/Hosts 指向网关。
+  // 若 iframe 被 X-Frame-Options/CSP 拒绝（onload 不触发且被拦截），超时回退原页。
+  if(IFRAME_BRIDGE&&IFRAME_BRIDGE.origin&&window===window.top&&location.hostname!==IFRAME_BRIDGE.host){
+    try{
+      var ib=IFRAME_BRIDGE, src=ib.origin+location.pathname+location.search;
+      var f=document.createElement("iframe");
+      f.src=src; f.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:2147483647;background:#fff";
+      f.setAttribute("data-gateway-iframe-bridge","1");
+      var done=false;
+      f.onload=function(){done=true;try{document.body.style.overflow="hidden"}catch(e){}};
+      (document.body||document.documentElement).appendChild(f);
+      // 8 秒内没 load（多半被 X-Frame-Options 拒）→ 移除 iframe，回退原页面
+      setTimeout(function(){if(!done&&f.parentNode)f.parentNode.removeChild(f)},ib.timeout||8000);
+    }catch(e){}
+  }
+  // 通用 OAuth 回调域名修正：把 redirect_uri 里匹配 REDIRECT_MAP 的域名换成新域名。
+  // 典型：staging(chat-dev.deepseek.com) → 生产(chat.deepseek.com)。只动 redirect_uri
+  // 的 origin，不碰路径/state/code。
+  function mapRedirectHost(u){
+    if(!REDIRECT_MAP)return u;
+    try{
+      var x=new URL(u),h=x.hostname,nh=REDIRECT_MAP[h]||REDIRECT_MAP[x.host];
+      if(!nh)return u;
+      x.hostname=nh;
+      return x.toString();
+    }catch(e){return u}
+  }
   var PS=P+"/";
   window.__GATEWAY_PREFIX__=P;
   // 分层欺骗 + SDK 透传：wxLogin.js 从原 CDN 正常加载（透传），只在它把
@@ -77,9 +108,24 @@ const prefixShimTemplate = `(function(){
       if(uu.origin===location.origin)return u;
       var ru=uu.searchParams.get("redirect_uri");
       if(!ru)return u;
+      var changed=false;
+      // ① 通用域名映射：先修 redirect_uri 自身的域名（含嵌套 redirect_uri，如飞书
+      //    accounts.feishu.cn/...?redirect_uri=chat-dev.deepseek.com/callback）。
+      var mapped=mapRedirectHost(ru);
+      if(mapped!==ru){ru=mapped;changed=true;uu.searchParams.set("redirect_uri",ru)}
+      try{
+        var inner=new URL(ru);
+        var iru=inner.searchParams&&inner.searchParams.get("redirect_uri");
+        if(iru){
+          var imapped=mapRedirectHost(iru);
+          if(imapped!==iru){inner.searchParams.set("redirect_uri",imapped);ru=inner.toString();changed=true;uu.searchParams.set("redirect_uri",ru)}
+        }
+      }catch(e){}
       var r;
-      try{r=new URL(ru,location.href)}catch(e){return u}
-      if(r.origin!==location.origin)return u;
+      try{r=new URL(ru,location.href)}catch(e){return changed?uu.toString():u}
+      if(r.origin!==location.origin){
+        return changed?uu.toString():u; // 域名已修正但非本站：保留修正结果，不再补前缀
+      }
       // 回源模式：把回调换成原站 origin，让微信/Apple 开放平台的
       // 域名白名单校验通过（登录流程在原站完成），路径保持后端原始路径。
       if(O_AUTH){
@@ -87,7 +133,7 @@ const prefixShimTemplate = `(function(){
         return uu.toString();
       }
       var fixed=fix(r.pathname+(r.search||"")+(r.hash||""));
-      if(fixed===r.pathname+(r.search||"")+(r.hash||""))return u;
+      if(fixed===r.pathname+(r.search||"")+(r.hash||""))return changed?uu.toString():u;
       uu.searchParams.set("redirect_uri",location.origin+fixed);
       return uu.toString();
     }catch(e){return u}
@@ -217,7 +263,20 @@ func (rw *Rewriter) prefixShim() string {
 		}
 	}
 	js = strings.Replace(js, "__A__", string(appidJSON), 1)
-	return "<script data-gateway-prefix-shim=\"1\">" + js + "</script>"
+	// __M__ 是通用 OAuth 回调域名映射（JSON 对象）；空则注入 null（不映射）。
+	mapJSON := "null"
+	if rw.oauthRedirectMap != "" && json.Valid([]byte(rw.oauthRedirectMap)) {
+		mapJSON = rw.oauthRedirectMap // 装配层已校验为合法 JSON
+	}
+	js = strings.Replace(js, "__M__", mapJSON, 1)
+	// __IB__ 是 iframe 透传配置（JSON: {origin,host,timeout}）；空则 null。
+	ibJSON := "null"
+	if rw.iframeBridge != "" && json.Valid([]byte(rw.iframeBridge)) {
+		ibJSON = rw.iframeBridge // 装配层已校验为合法 JSON
+	}
+	js = strings.Replace(js, "__IB__", ibJSON, 1)
+	shim := "<script data-gateway-prefix-shim=\"1\">" + js + "</script>"
+	return shimWithNonce(shim, rw.cspNonce)
 }
 
 // injectShim 把兜底脚本插到 <head> 之后。
