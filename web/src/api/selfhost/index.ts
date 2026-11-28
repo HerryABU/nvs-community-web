@@ -17,6 +17,18 @@ export interface SelfHostRuntime {
   sort: number;
 }
 
+// 代理路由「外人可见性」：public=任何人 / login=仅登录用户 / admin=仅管理端。
+export type ProxyVisibility = 'public' | 'login' | 'admin';
+
+// GWh 同款调参字段（两类代理路由共用）。
+export interface ProxyTuning {
+  oauth_redirect_map?: string;
+  passthrough?: boolean;
+  response_strip?: string;
+  iframe_bridge?: string;
+  visibility?: ProxyVisibility;
+}
+
 export interface SelfHostRoute {
   id: number;
   project_id: number;
@@ -32,6 +44,11 @@ export interface SelfHostRoute {
   sdk_origin_auth?: boolean;
   wx_appid?: string;
   last_error: string;
+  oauth_redirect_map?: string;
+  passthrough?: boolean;
+  response_strip?: string;
+  iframe_bridge?: string;
+  visibility?: ProxyVisibility;
 }
 
 export interface SelfHostProject {
@@ -125,6 +142,12 @@ export interface DirectRoute {
   tls_insecure_skip_verify?: boolean;
   sdk_origin_auth?: boolean;
   wx_appid?: string;
+  oauth_redirect_map?: string;
+  passthrough?: boolean;
+  response_strip?: string;
+  iframe_bridge?: string;
+  visibility?: ProxyVisibility;
+  timeout?: number;
   enabled: boolean;
   description: string;
   created_at: string;
