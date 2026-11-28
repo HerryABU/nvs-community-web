@@ -16,6 +16,11 @@ type Route struct {
 	TLSSkipVerify bool   // 网关→后端自签 HTTPS 时跳过证书校验（默认严格）
 	SDKOriginAuth bool   // 第三方 OAuth 回调回原站域名（开放平台白名单）
 	WXAppid       string // 微信登录官方 appid（分层欺骗）
+	// 以下为 GWh models.Route 同款调参（v1.7.x 同步）。
+	OAuthRedirectMap string // JSON {旧域名:新域名}，通用 OAuth 回调域名修正
+	Passthrough      bool   // 完全零改写零注入（反爬严格站点）
+	ResponseStrip    string // JSON {"headers":[],"cookies":[]}，按名删响应头/按前缀删 Set-Cookie
+	IframeBridge     string // JSON {origin,host,timeout,mode}，官方域名 iframe 透传
 }
 
 // StatusActive 与 GWh 的 models.StatusActive 语义一致。

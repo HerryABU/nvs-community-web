@@ -209,6 +209,10 @@ func (m *Manager) Matchable(path, host string) bool {
 	if m.MatchableHost(host) {
 		return true
 	}
+	// 官方域名入口（iframe 透传基础）：Host 精确匹配某条 active 路由的 target host。
+	if _, _, ok := m.MatchTargetHost(host); ok {
+		return true
+	}
 	_, _, ok := m.matchPath(path)
 	return ok
 }
