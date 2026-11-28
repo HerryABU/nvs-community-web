@@ -1,10 +1,21 @@
 <template>
   <div class="us-wrap">
     <el-card shadow="never">
-      <template #header><div class="us-title">自托管用量与空间隔离</div></template>
+      <template #header>
+        <div class="us-head">
+          <div class="us-title">自托管用量与空间隔离</div>
+          <el-button size="small" :loading="loading" @click="load()">刷新</el-button>
+        </div>
+      </template>
       <el-alert type="info" :closable="false" show-icon class="us-notice">
         流量按代理前缀归集到项目，按天累计上行/下行字节；体积为源码包与可执行文件的实际落盘大小。
       </el-alert>
+      <el-row :gutter="12" class="us-stats">
+        <el-col :span="6"><el-statistic title="项目数" :value="summary.projects" /></el-col>
+        <el-col :span="6"><el-statistic title="总请求数" :value="summary.requests" /></el-col>
+        <el-col :span="6"><el-statistic title="总流量 (MB)" :value="summary.trafficMB" :precision="2" /></el-col>
+        <el-col :span="6"><el-statistic title="总占用 (MB)" :value="summary.storageMB" :precision="2" /></el-col>
+      </el-row>
       <el-table :data="usage" v-loading="loading" stripe>
         <el-table-column label="项目" min-width="160">
           <template #default="{ row }">{{ row.name }}<div class="us-slug">{{ row.slug }}</div></template>
@@ -41,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
 import { useIsMobile } from '@/utils/mobile';
 import { selfhostApi, type UsageRow, type IsolationIssue } from '@/api/selfhost';
@@ -51,6 +62,24 @@ const loading = ref(false);
 const usage = ref<UsageRow[]>([]);
 const issues = ref<IsolationIssue[]>([]);
 const mb = (n: number) => ((Number(n) || 0) / 1048576).toFixed(2);
+
+// 汇总统计：一眼看清整体规模，不必逐行心算。
+const summary = computed(() => {
+  let requests = 0;
+  let traffic = 0;
+  let storage = 0;
+  for (const r of usage.value) {
+    requests += Number(r.requests) || 0;
+    traffic += (Number(r.bytes_up) || 0) + (Number(r.bytes_down) || 0);
+    storage += Number(r.storage_bytes) || 0;
+  }
+  return {
+    projects: usage.value.length,
+    requests,
+    trafficMB: traffic / 1048576,
+    storageMB: storage / 1048576,
+  };
+});
 
 async function load() {
   loading.value = true;
@@ -69,11 +98,14 @@ onMounted(load);
 
 <style scoped>
 .us-wrap { padding: 16px; }
+.us-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .us-title { font-size: 18px; font-weight: 700; }
 .us-notice { margin-bottom: 12px; }
+.us-stats { margin-bottom: 14px; }
 .us-slug { font-size: 12px; color: var(--el-text-color-secondary); }
 .us-iso { margin-top: 16px; }
 @media (max-width: 767px) {
   .us-wrap { padding: 8px; }
+  .us-stats :deep(.el-col) { margin-bottom: 10px; }
 }
 </style>
