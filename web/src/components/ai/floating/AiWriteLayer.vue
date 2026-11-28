@@ -3,7 +3,7 @@
     <div
       v-if="visible"
       class="ai-write-layer"
-      :class="{ 'is-streaming': streaming }"
+      :class="{ 'is-streaming': streaming, 'is-external': awlMode === 'external' }"
       :style="{ left: x + 'px', top: y + 'px' }"
       role="dialog"
       aria-label="AI 写作"
@@ -18,7 +18,31 @@
         <button class="awl-x" type="button" title="关闭（ESC 不会关闭此窗口）" @click="close">✕</button>
       </div>
 
-      <div class="awl-body">
+      <!-- 模式切换：站内 AI / 外部 AI 小窗 -->
+      <div class="awl-mode-tabs">
+        <button
+          type="button"
+          class="awl-mode-tab"
+          :class="{ active: awlMode === 'builtin' }"
+          @click="awlMode = 'builtin'"
+        >站内 AI 写作</button>
+        <button
+          type="button"
+          class="awl-mode-tab"
+          :class="{ active: awlMode === 'external' }"
+          @click="awlMode = 'external'"
+        >外部 AI 小窗</button>
+      </div>
+
+      <div v-show="awlMode === 'external'" class="awl-body awl-external">
+        <AiExternalPanel
+          :context-text="contextText || selectionText || ''"
+          :scene="scene"
+          @insert="onExternalInsert"
+        />
+      </div>
+
+      <div v-show="awlMode === 'builtin'" class="awl-body">
         <!-- 余额 -->
         <div class="awl-balance">
           <span>余额：<b>{{ status.balance }}</b> {{ status.token_name }}</span>
@@ -167,6 +191,7 @@ import { Paperclip } from '@element-plus/icons-vue';
 import { aiApi } from '@/api/ai';
 import { streamChat, uploadChatAttachment, type ChatAttachment } from '@/api/ai/aiHub';
 import { useDraggable } from './useDraggable';
+import AiExternalPanel from './AiExternalPanel.vue';
 import type { StreamTarget } from '@/utils/editorStream';
 
 const props = defineProps<{
@@ -185,7 +210,16 @@ const emit = defineEmits<{
   (e: 'stream-chunk', text: string): void;
   (e: 'stream-end', payload: { content: string; model: string }): void;
   (e: 'ai-used', model: string): void;
+  (e: 'insert-text', text: string): void;
 }>();
+
+// 浮层模式：站内 AI 写作 / 外部 AI iframe 小窗
+const awlMode = ref<'builtin' | 'external'>('builtin');
+
+// 外部 AI 结果回填：转交父组件插入编辑器，不经过站内流式（故无余额/模型计费）
+function onExternalInsert(text: string) {
+  emit('insert-text', text);
+}
 
 const router = useRouter();
 
@@ -589,6 +623,22 @@ onBeforeUnmount(() => {
     border-radius: 14px 14px 0 0;
   }
 }
+
+/* 外部 AI 小窗需要更宽的画布承载 iframe */
+.ai-write-layer.is-external { width: 640px; }
+
+.awl-mode-tabs {
+  display: flex; gap: 4px; padding: 6px 10px 0;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+.awl-mode-tab {
+  border: none; background: transparent; cursor: pointer;
+  font-size: 0.82rem; padding: 6px 12px; color: var(--text-muted, #6b7280);
+  border-bottom: 2px solid transparent;
+}
+.awl-mode-tab:hover { color: var(--el-color-primary, #409eff); }
+.awl-mode-tab.active { color: var(--el-color-primary, #409eff); border-bottom-color: var(--el-color-primary, #409eff); font-weight: 600; }
+.awl-external { padding-top: 8px; }
 
 .awl-head {
   display: flex;

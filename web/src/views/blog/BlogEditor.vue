@@ -39,6 +39,7 @@
       @stream-begin="onAiWriteBegin"
       @stream-chunk="onAiWriteChunk"
       @stream-end="onAiWriteEnd"
+      @insert-text="onAiWriteInsertText"
     />
 
     <!-- 批量导入对话框（CSDN 式：可指定导入到哪个专栏） -->
@@ -382,6 +383,11 @@ function onAiWriteEnd(payload: { content: string; model: string }) {
 // AI 生成标识（176 号令）：用过 AI 且回填正文后置位，保存时提交
 const aiUsed = ref(false);
 const aiModelName = ref('');
+
+// 外部 AI 小窗结果回填：复用统一的插入封装，标记为外部 AI
+function onAiWriteInsertText(text: string) {
+  if (text) insertIntoEditor(text, { model: '外部 AI' });
+}
 
 function insertIntoEditor(text: string, meta?: { model?: string }) {
   aiUsed.value = true;

@@ -41,6 +41,7 @@
       @stream-begin="onAiWriteBegin"
       @stream-chunk="onAiWriteChunk"
       @stream-end="onAiWriteEnd"
+      @insert-text="onAiWriteInsertText"
     />
 
     <!-- 章节版本：分支 / 历史 / diff / 回滚 / 删除 / 合并 -->
@@ -443,6 +444,19 @@ function onAiWriteEnd(payload: { content: string; model: string }) {
   aiModelName.value = payload.model;
   if (aiStreamSess.value) endStream(aiStreamSess.value);
   aiStreamSess.value = null;
+}
+
+// 外部 AI 小窗结果回填：走与站内流式相同的光标/选区锚点，避免误清空整篇
+function onAiWriteInsertText(text: string) {
+  if (!text) return;
+  aiUsed.value = true;
+  aiModelName.value = '外部 AI';
+  if (editorMode.value === 'md' && cherryInstance) {
+    if (insertAtCursor(cherryInstance, text)) return;
+    chapterContent.value += '\n\n' + text;
+  } else {
+    richTextContent.value += (richTextContent.value ? '\n\n' : '') + text;
+  }
 }
 
 // 在编辑器光标处插入 [标题](相对链接)；Markdown 模式走 Cherry 编辑器光标处，
