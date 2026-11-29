@@ -3,7 +3,7 @@
 > 由 `scripts/gen-db-doc.py` 依据实际库结构 + 模型自动生成，**请勿手工修改**；
 > 改模型后重新生成即可。用途说明见 [`DATABASE.md`](DATABASE.md)。
 
-共 197 张表、2260 个字段。
+共 200 张表、2300 个字段。
 
 ## 账号与用户
 
@@ -56,7 +56,7 @@
 
 ### `user_audit_logs`
 
-用户操作审计：登录、改密、提权等，含 IP/UA 与结果（行数 772）
+用户操作审计：登录、改密、提权等，含 IP/UA 与结果（行数 781）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -286,7 +286,7 @@
 | `comments_enabled` | NUMERIC |  |
 | `like_count` | INTEGER |  |
 
-索引：`idx_novels_read_permission`、`idx_novels_mode`、`idx_novels_category`、`idx_novels_author_status`、`idx_novels_deleted_at`、`idx_novels_derivative_origin_id`
+索引：`idx_novels_deleted_at`、`idx_novels_derivative_origin_id`、`idx_novels_read_permission`、`idx_novels_mode`、`idx_novels_category`、`idx_novels_author_status`
 
 ### `novel_categories`
 
@@ -1709,6 +1709,29 @@ OC 群每日预算消耗（行数 0）
 
 索引：`idx_selfhost_iso_services_name`、`idx_selfhost_iso_services_enabled`
 
+### `selfhost_project_limits`
+
+自托管项目资源限额（日/月上下行、请求数、体积、文件数与超额处理模式）（行数 1）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | INTEGER | 主键 |
+| `project_id` | INTEGER |  |
+| `daily_up_bytes` | INTEGER |  |
+| `daily_down_bytes` | INTEGER |  |
+| `monthly_up_bytes` | INTEGER |  |
+| `monthly_down_bytes` | INTEGER |  |
+| `daily_requests` | INTEGER |  |
+| `max_storage_bytes` | INTEGER |  |
+| `max_file_count` | INTEGER |  |
+| `rate_limit_kbps` | INTEGER |  |
+| `enforce_mode` | TEXT |  |
+| `note` | TEXT |  |
+| `created_at` | DATETIME | 时间 |
+| `updated_at` | DATETIME | 时间 |
+
+索引：`idx_selfhost_project_limits_project_id`
+
 ## AI 中台
 
 ### `ai_vendors`
@@ -2928,7 +2951,7 @@ XSS 过滤规则（行数 0）
 
 ### `honeypot_events`
 
-蜜罐事件（诱饵、方法、路径、指纹）（行数 574）
+蜜罐事件（诱饵、方法、路径、指纹）（行数 575）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3297,7 +3320,7 @@ API Key 异常告警与确认（行数 0）
 
 ### `api_access_logs`
 
-API 访问日志（身份、路径、状态码、IP）（行数 139）
+API 访问日志（身份、路径、状态码、IP）（行数 81）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3840,7 +3863,7 @@ API 访问日志（身份、路径、状态码、IP）（行数 139）
 
 ### `web_access_logs`
 
-全站访问日志（UA 族、路径、IP、身份）（行数 63596）
+全站访问日志（UA 族、路径、IP、身份）（行数 63826）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -3887,6 +3910,52 @@ API 访问日志（身份、路径、状态码、IP）（行数 139）
 | `created_at` | DATETIME | 时间 |
 
 索引：`idx_zone_access_user_zone`、`idx_zone_access_logs_entered_at`
+
+## 社区足迹
+
+### `content_view_logs`
+
+内容浏览足迹：一人一内容一行，含停留时长、进度、打开次数与站内直达路径（行数 0）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | INTEGER | 主键 |
+| `user_id` | INTEGER |  |
+| `kind` | TEXT |  |
+| `target_id` | INTEGER |  |
+| `title` | TEXT |  |
+| `cover` | TEXT |  |
+| `author_id` | INTEGER |  |
+| `author_name` | TEXT |  |
+| `path` | TEXT |  |
+| `chapter` | INTEGER |  |
+| `chapter_title` | TEXT |  |
+| `seconds` | INTEGER |  |
+| `last_seconds` | INTEGER |  |
+| `progress` | INTEGER |  |
+| `opens` | INTEGER |  |
+| `first_at` | DATETIME |  |
+| `last_at` | DATETIME |  |
+
+索引：`uk_view_user_target`、`idx_content_view_logs_author_id`、`idx_content_view_logs_last_at`
+
+### `user_daily_stats`
+
+用户每日沉淀汇总：浏览数、停留时长与小说/博客/主题/动态分类计数（行数 0）
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | INTEGER | 主键 |
+| `user_id` | INTEGER |  |
+| `date` | TEXT |  |
+| `views` | INTEGER |  |
+| `seconds` | INTEGER |  |
+| `novels` | INTEGER |  |
+| `blogs` | INTEGER |  |
+| `threads` | INTEGER |  |
+| `feeds` | INTEGER |  |
+
+索引：`uk_daily_user_date`
 
 ## 联邦
 

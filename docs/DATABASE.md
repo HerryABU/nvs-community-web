@@ -9,7 +9,7 @@
 python scripts/gen-db-doc.py data/nvs.db
 ```
 
-当前共 **197 张表 / 2260 个字段**（行数为本机测试站实测，仅用于判断「有没有数据」，不代表生产规模）。
+当前共 **200 张表 / 2300 个字段**（行数为本机测试站实测，仅用于判断「有没有数据」，不代表生产规模）。
 
 ## 全局约定
 
@@ -34,7 +34,7 @@ python scripts/gen-db-doc.py data/nvs.db
 | [论坛](#domain-5) | 5 | 版块、主题、楼层、禁言与建版配额 |
 | [群组](#domain-6) | 8 | 群组、成员、群帖、群聊、群文件、已读位置、建群配额 |
 | [OC 角色扮演](#domain-7) | 17 | OC 角色卡、世界书、创作项目、AI 群组与剧情流 |
-| [自托管](#domain-8) | 10 | 运行时版本目录、源码/编译产物项目、审核留痕、反向代理路由 |
+| [自托管](#domain-8) | 11 | 运行时版本目录、源码/编译产物项目、审核留痕、反向代理路由 |
 | [AI 中台](#domain-9) | 23 | 厂商、模型、密钥池、提示词、调用计费、会话、媒体验成、安全闸 |
 | [AI 写作 Agent](#domain-10) | 3 | 写作工程（设定/人物/时间线/大纲）与生成章节草稿 |
 | [AIGC 合规](#domain-11) | 5 | 原图资产、内容寻址交付副本、取图授权、导出与豁免留痕 |
@@ -44,7 +44,8 @@ python scripts/gen-db-doc.py data/nvs.db
 | [监管与处置](#domain-15) | 17 | 警方取证、隔离墙、心理危机、软删除快照、紧急操作审计、漏洞登记 |
 | [站点运营](#domain-16) | 9 | 平台配置、公告、轮播、导航、首页区块、主题、搜索日志 |
 | [访问统计](#domain-17) | 2 | 全站访问日志与分区进入日志 |
-| [联邦](#domain-18) | 7 | 联邦站点、作品缓存、对端密钥、入站请求 |
+| [社区足迹](#domain-18) | 2 | 用户浏览/阅读足迹与每日沉浸汇总 |
+| [联邦](#domain-19) | 7 | 联邦站点、作品缓存、对端密钥、入站请求 |
 
 <a id="domain-1"></a>
 
@@ -55,7 +56,7 @@ python scripts/gen-db-doc.py data/nvs.db
 | 表名 | 用途 | 主要字段 | 行数 | 源码 |
 | --- | --- | --- | --- | --- |
 | `users` | 账号主体：邮箱/密码哈希、昵称头像、角色、会员等级、状态 | role / member_level / status | 22 | `server/models/user.go` |
-| `user_audit_logs` | 用户操作审计：登录、改密、提权等，含 IP/UA 与结果 | id / user_id / action / ip | 772 | `server/models/apikey/user_audit.go` |
+| `user_audit_logs` | 用户操作审计：登录、改密、提权等，含 IP/UA 与结果 | id / user_id / action / ip | 781 | `server/models/apikey/user_audit.go` |
 | `refresh_states` | 当前有效的 refresh token 版本，用于强制下线 | user_id / active_jti / updated_at | 16 | `—（无模型定义）` |
 | `checkin_records` | 每日签到与连签奖励 | id / user_id / date / streak | 2 | `server/models/siteops/site_ops.go` |
 | `follows` | 关注关系，is_special 标记特别关注 | id / follower_id / followed_id / created_at | 0 | `server/models/social/follow.go` |
@@ -204,6 +205,7 @@ OC 角色卡、世界书、创作项目、AI 群组与剧情流。
 | `selfhost_usage_daily` | 自托管项目按天流量统计（请求数、上下行字节） | id / project_id / day / requests | 8 | `server/selfhost/usage.go` |
 | `selfhost_runtime_requests` | 用户申请缺失运行时（管理员可改语言/版本后落地） | id / user_id / project_id / language | 5 | `server/selfhost/runtime_request.go` |
 | `selfhost_iso_services` | 路径隔离代理服务（pass-through / strip / isolated 三种模式） | id / name / target / mode | 20 | `server/selfhost/iso_service.go` |
+| `selfhost_project_limits` | 自托管项目资源限额（日/月上下行、请求数、体积、文件数与超额处理模式） | id / project_id / daily_up_bytes / daily_down_bytes | 1 | `server/selfhost/monitor.go` |
 
 <a id="domain-9"></a>
 
@@ -313,7 +315,7 @@ OC 角色卡、世界书、创作项目、AI 群组与剧情流。
 | `bad_word_flags` | 敏感词命中标记与处置状态 | id / content_type / content_id / user_id | 2 | `server/models/security/badword.go` |
 | `xss_rules` | XSS 过滤规则 | id / name / pattern / action | 0 | `server/models/security/xss_rule.go` |
 | `honeypot_sessions` | 蜜罐会话（来源 IP、UA 归一、事件计数） | id / h_id / src_ip / ua_norm | 16 | `server/honeypot/model.go` |
-| `honeypot_events` | 蜜罐事件（诱饵、方法、路径、指纹） | id / session_id / kind / decoy | 574 | `server/honeypot/model.go` |
+| `honeypot_events` | 蜜罐事件（诱饵、方法、路径、指纹） | id / session_id / kind / decoy | 575 | `server/honeypot/model.go` |
 | `honeypot_fingerprints` | 蜜罐采集的浏览器指纹（canvas/WebGL/字体） | id / session_id / canvas / web_gl | 0 | `server/honeypot/fingerprint.go` |
 | `honeypot_settings` | 蜜罐开关与采集粒度 | id / enabled / level / record_ua | 1 | `server/honeypot/model.go` |
 | `blacklist_ips` | IP 黑名单（含到期时间） | id / ip / reason / expires_at | 0 | `server/models/platform/platform.go` |
@@ -329,7 +331,7 @@ OC 角色卡、世界书、创作项目、AI 群组与剧情流。
 | `sentiment_delete_requests` | 舆情触发的删除申请 | id / action / target_type / target_id | 0 | `server/sentiment/store/models.go` |
 | `api_keys` | API Key（哈希、前缀、角色、每分钟配额、IP 白名单） | id / user_id / name / role | 0 | `server/models/apikey/api_key.go` |
 | `api_key_alarms` | API Key 异常告警与确认 | id / kind / key_id / user_id | 0 | `server/models/apikey/api_key_alarm.go` |
-| `api_access_logs` | API 访问日志（身份、路径、状态码、IP） | id / identity_type / identity_id / key_prefix | 139 | `server/models/apikey/api_key.go` |
+| `api_access_logs` | API 访问日志（身份、路径、状态码、IP） | id / identity_type / identity_id / key_prefix | 81 | `server/models/apikey/api_key.go` |
 | `user_api_policies` | 用户限流策略与 Key 封禁状态 | id / user_id / quota_per_min / window_secs | 0 | `server/models/apikey/api_key.go` |
 | `rage_configs` | 限流/长连接参数（批量间隔、并发、WS/MQTT 开关） | id / enabled / batch_interval_sec / batch_size | 1 | `server/models/siteops/rage_config.go` |
 | `channel_balance_samples` | 上游渠道余额采样（用于额度预警） | id / base_url / remaining / used | 1164 | `server/models/aicost/channel_balance_sample.go` |
@@ -386,10 +388,21 @@ OC 角色卡、世界书、创作项目、AI 群组与剧情流。
 
 | 表名 | 用途 | 主要字段 | 行数 | 源码 |
 | --- | --- | --- | --- | --- |
-| `web_access_logs` | 全站访问日志（UA 族、路径、IP、身份） | id / user_id / identity_type / ua_family | 63596 | `server/models/quota/web_access.go` |
+| `web_access_logs` | 全站访问日志（UA 族、路径、IP、身份） | id / user_id / identity_type / ua_family | 63826 | `server/models/quota/web_access.go` |
 | `zone_access_logs` | 分区进入日志（zone、IP、UA） | id / user_id / zone / entered_at | 5 | `server/models/platform/zone_access.go` |
 
 <a id="domain-18"></a>
+
+## 社区足迹
+
+用户浏览/阅读足迹与每日沉浸汇总。
+
+| 表名 | 用途 | 主要字段 | 行数 | 源码 |
+| --- | --- | --- | --- | --- |
+| `content_view_logs` | 内容浏览足迹：一人一内容一行，含停留时长、进度、打开次数与站内直达路径 | id / user_id / kind / target_id | 0 | `server/models/social/view_log.go` |
+| `user_daily_stats` | 用户每日沉淀汇总：浏览数、停留时长与小说/博客/主题/动态分类计数 | id / user_id / date / views | 0 | `server/models/social/view_log.go` |
+
+<a id="domain-19"></a>
 
 ## 联邦
 

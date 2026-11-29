@@ -85,6 +85,7 @@ DOMAINS = [
     ("自托管", "运行时版本目录、源码/编译产物项目、审核留痕、反向代理路由", [
         "selfhost_runtimes", "selfhost_projects", "selfhost_review_logs", "selfhost_routes", "selfhost_file_grants",
         "selfhost_direct_routes", "selfhost_port_maps", "selfhost_usage_daily", "selfhost_runtime_requests", "selfhost_iso_services",
+        "selfhost_project_limits",
     ]),
     ("AI 中台", "厂商、模型、密钥池、提示词、调用计费、会话、媒体验成、安全闸", [
         "ai_vendors", "ai_models", "ai_model_keys", "ai_channel_keys", "ai_channel_accounts",
@@ -132,6 +133,9 @@ DOMAINS = [
     ]),
     ("访问统计", "全站访问日志与分区进入日志", [
         "web_access_logs", "zone_access_logs",
+    ]),
+    ("社区足迹", "用户浏览/阅读足迹与每日沉浸汇总", [
+        "content_view_logs", "user_daily_stats",
     ]),
     ("联邦", "联邦站点、作品缓存、对端密钥、入站请求", [
         "federated_sites", "federated_novels", "federated_peer_keys", "federated_inbound",
@@ -221,6 +225,7 @@ PURPOSE = {
     "selfhost_usage_daily": "自托管项目按天流量统计（请求数、上下行字节）",
     "selfhost_runtime_requests": "用户申请缺失运行时（管理员可改语言/版本后落地）",
     "selfhost_iso_services": "路径隔离代理服务（pass-through / strip / isolated 三种模式）",
+    "selfhost_project_limits": "自托管项目资源限额（日/月上下行、请求数、体积、文件数与超额处理模式）",
     "oc_emotes": "OC 表情包",
     "oc_world_books": "世界书（扫描深度、Token 预算）",
     "oc_world_entries": "世界书条目（关键词、二次关键词、逻辑）",
@@ -335,6 +340,8 @@ PURPOSE = {
     "softdel_forums": "软删除版块快照",
     "emergency_audit_logs": "紧急操作（封站/解锁等）审计",
     "vulnerabilities": "漏洞登记（严重度、影响面、修复时间）",
+    "content_view_logs": "内容浏览足迹：一人一内容一行，含停留时长、进度、打开次数与站内直达路径",
+    "user_daily_stats": "用户每日沉淀汇总：浏览数、停留时长与小说/博客/主题/动态分类计数",
     # 站点运营
     "platform_configs": "平台配置键值（storage_mode、阅读权限、开关等）",
     "system_settings": "系统设置键值",
