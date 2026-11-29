@@ -31,7 +31,7 @@ func AdminSaveAiNavItems(c *gin.Context) {
 		Items []aiops.AiNavItem `json:"items"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aiops.SetAiNavItems(req.Items); err != nil {

@@ -34,7 +34,7 @@ type RegisterInput struct {
 func Register(c *gin.Context) {
 	var input RegisterInput
 	if err := c.ShouldBindJSON(&input); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 

@@ -38,7 +38,7 @@ func AdminGetSupervised(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	su, logs, err := supervise.Get(uint(id))
@@ -57,7 +57,7 @@ func AdminSetTier(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	var req struct {
@@ -65,7 +65,7 @@ func AdminSetTier(c *gin.Context) {
 		Note string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := supervise.SetTier(uint(id), hctx.CurrentUserID(c), req.Tier, req.Note); err != nil {
@@ -83,7 +83,7 @@ func AdminClearSupervised(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	var req struct {
@@ -104,14 +104,14 @@ func AdminAddSuperviseNote(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	var req struct {
 		Note string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := supervise.AddNote(uint(id), hctx.CurrentUserID(c), req.Note); err != nil {

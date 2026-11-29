@@ -175,7 +175,7 @@ func TestParseHuaweiResult(t *testing.T) {
 		{`{"verify_result":"VALID"}`, true, false},
 		{`{"verify_result":"INVALID"}`, false, false},
 		{`{"result":{"verify_result":"01"}}`, true, false},
-		{`{"error_code":"IVS.0001","error_msg":"参数错误"}`, false, true},
+		{`{"error_code":"IVS.0001","error_msg":"请求有误，请检查后重试"}`, false, true},
 		{`{"result":1}`, true, false}, // 退化通用解析
 	}
 	for _, c := range cases {

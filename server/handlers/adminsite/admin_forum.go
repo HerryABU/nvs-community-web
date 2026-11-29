@@ -70,7 +70,7 @@ func AdminUpdateForum(c *gin.Context) {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的论坛ID")
+		infra.BadRequest(c, "论坛编号不正确")
 		return
 	}
 
@@ -127,7 +127,7 @@ func AdminDeleteForum(c *gin.Context) {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的论坛ID")
+		infra.BadRequest(c, "论坛编号不正确")
 		return
 	}
 
@@ -150,7 +150,7 @@ func AdminReviewForum(c *gin.Context) {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的论坛ID")
+		infra.BadRequest(c, "论坛编号不正确")
 		return
 	}
 
@@ -159,7 +159,7 @@ func AdminReviewForum(c *gin.Context) {
 		Note   string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Action != "approve" && req.Action != "reject" {

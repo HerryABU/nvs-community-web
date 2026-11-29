@@ -54,7 +54,7 @@ func AiHubSwitchBranch(c *gin.Context) {
 		MessageID uint `json:"message_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.MessageID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	m, err := aihub.GetAiChatMessage(req.MessageID, s.ID)

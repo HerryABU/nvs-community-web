@@ -441,7 +441,7 @@ func GetAuthorBlog(c *gin.Context) {
 	}
 	blogID, err := strconv.ParseUint(c.Param("blogId"), 10, 64)
 	if err != nil || blogID == 0 {
-		infra.BadRequest(c, "无效的博客ID")
+		infra.BadRequest(c, "博客编号不正确")
 		return
 	}
 
@@ -516,7 +516,7 @@ func UpdateBlog(c *gin.Context) {
 
 	var req UpdateBlogInput
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

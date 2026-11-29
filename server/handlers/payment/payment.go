@@ -59,7 +59,7 @@ func PaymentCreateOrder(c *gin.Context) {
 		Fen     int64  `json:"fen"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	order, err := wallet.CreateRechargeOrder(userID, strings.TrimSpace(req.Channel), req.Fen)
@@ -162,7 +162,7 @@ func PaymentMockConfirm(c *gin.Context) {
 		OrderNo string `json:"order_no"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	order, err := wallet.GetRechargeOrderByNo(strings.TrimSpace(req.OrderNo))

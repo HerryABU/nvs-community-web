@@ -138,7 +138,7 @@ func CreateThread(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	forumID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || forumID == 0 {
-		infra.BadRequest(c, "无效的论坛ID")
+		infra.BadRequest(c, "论坛编号不正确")
 		return
 	}
 

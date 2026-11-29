@@ -74,7 +74,7 @@ func AdminSetPaymentConfig(c *gin.Context) {
 		AliSandbox     *bool   `json:"ali_sandbox"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	cfg := wallet.GetPaymentConfig() // 以现值起步，未传字段保持
@@ -143,7 +143,7 @@ func AdminSetPaymentTiers(c *gin.Context) {
 		Tiers []wallet.PaymentTier `json:"tiers"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := wallet.SetPaymentTiers(req.Tiers); err != nil {
@@ -179,7 +179,7 @@ func AdminMarkOrderPaid(c *gin.Context) {
 		TransactionID string `json:"transaction_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.OrderNo = strings.TrimSpace(req.OrderNo)

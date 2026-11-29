@@ -32,7 +32,7 @@ func InvokeOcInGroup(c *gin.Context) {
 	}
 	gid64, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if gid64 == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	gid := uint(gid64)
@@ -63,7 +63,7 @@ func InvokeOcInGroup(c *gin.Context) {
 		Prompt  string `json:"prompt"`
 	}
 	if err := c.ShouldBindBodyWith(&req, binding.JSON); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -167,7 +167,7 @@ func InvokeOcGroupInGroup(c *gin.Context) {
 	}
 	gid64, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if gid64 == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	gid := uint(gid64)

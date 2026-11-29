@@ -125,7 +125,7 @@ func AdminSetAiFeatures(c *gin.Context) {
 	}
 	var req aihub.AiFeatureFlags
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aihub.SetAiFeatureFlags(req); err != nil {
@@ -172,7 +172,7 @@ func AdminCreateAiVendor(c *gin.Context) {
 		SortOrder int    `json:"sort_order"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	v, err := aiops.CreateAiVendor(req.Name, req.SortOrder, req.Prefix)
@@ -196,7 +196,7 @@ func AdminUpdateAiVendor(c *gin.Context) {
 		Enabled   *bool  `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	enabled := true
@@ -250,7 +250,7 @@ func AdminSetCategoryPrice(c *gin.Context) {
 		PriceCall int64  `json:"price_call"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.Kind = ai.NormalizeAiKind(req.Kind)

@@ -277,7 +277,7 @@ func WeChatBind(c *gin.Context) {
 		State string `json:"state" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if _, err := infra.ConsumeWeChatState(strings.TrimSpace(req.State)); err != nil {

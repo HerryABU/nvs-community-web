@@ -80,7 +80,7 @@ func AdminCreateAiChannelKey(c *gin.Context) {
 		Weight  int    `json:"weight"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	base := strings.TrimSpace(req.BaseURL)
@@ -137,7 +137,7 @@ func AdminUpdateAiChannelKey(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	var req struct {
@@ -147,7 +147,7 @@ func AdminUpdateAiChannelKey(c *gin.Context) {
 		Enabled *bool   `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	// 限定渠道，避免拿着别人的 id 改到另一条渠道的卡密
@@ -171,7 +171,7 @@ func AdminDeleteAiChannelKey(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aihub.DeleteAiChannelKey(uint(id)); err != nil {
@@ -190,7 +190,7 @@ func AdminTestAiChannelKey(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	base := strings.TrimSpace(c.Query("base_url"))
 	if id == 0 || base == "" {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	k, err := aihub.GetAiChannelKey(uint(id), base)

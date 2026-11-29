@@ -41,7 +41,7 @@ func UpdateAiRouteConfig(c *gin.Context) {
 	}
 	var in aiops.AiRouteConfig
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aiops.SaveAiRouteConfig(in); err != nil {

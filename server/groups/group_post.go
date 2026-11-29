@@ -66,7 +66,7 @@ func (GroupPostReply) TableName() string { return "group_post_replies" }
 // CreateGroupPost 发帖：成员校验 + 群状态 + 禁言 + 每日额度 + 先审后发
 func CreateGroupPost(g *Group, user *models.User, title, content string, aiAssisted bool) (*GroupPost, error) {
 	if g == nil || user == nil {
-		return nil, fmt.Errorf("参数错误")
+		return nil, fmt.Errorf("请求有误，请检查后重试")
 	}
 	if g.Status != GroupStatusActive {
 		return nil, fmt.Errorf("该群组当前不可发帖（状态：%s）", g.Status)
@@ -259,7 +259,7 @@ func DeleteGroupPost(postID, operatorID uint, operatorRole string) error {
 // CreateGroupReply 回帖
 func CreateGroupReply(g *Group, postID uint, user *models.User, content string) (*GroupPostReply, error) {
 	if g == nil || user == nil {
-		return nil, fmt.Errorf("参数错误")
+		return nil, fmt.Errorf("请求有误，请检查后重试")
 	}
 	if g.Status != GroupStatusActive {
 		return nil, fmt.Errorf("该群组当前不可回帖")

@@ -36,7 +36,7 @@ func SaveRiskConfig(c *gin.Context) {
 	}
 	var in risk.Config
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := risk.Save(in); err != nil {
@@ -72,7 +72,7 @@ func HandleRiskEvent(c *gin.Context) {
 		Note   string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := risk.Handle(uint(id), hctx.CurrentUserID(c), in.Status, in.Note); err != nil {
@@ -132,7 +132,7 @@ func CreateTicket(c *gin.Context) {
 	}
 	var in police.CreateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	t, err := police.Create(hctx.CurrentUserID(c), in)
@@ -176,7 +176,7 @@ func SetTicketStatus(c *gin.Context) {
 		Note   string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := police.SetStatus(uint(id), hctx.CurrentUserID(c), in.Status, in.Note); err != nil {
@@ -197,7 +197,7 @@ func AddTicketNote(c *gin.Context) {
 		Note string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := police.AddNote(uint(id), hctx.CurrentUserID(c), in.Note); err != nil {

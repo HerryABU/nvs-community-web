@@ -43,7 +43,7 @@ func UpdateAlgoConfig(c *gin.Context) {
 		Description  *string `json:"description"`  // 算法说明（面向用户）
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.SortRule != nil {
@@ -111,7 +111,7 @@ func UpdateSecurityGrade(c *gin.Context) {
 		Note  *string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Grade != nil {

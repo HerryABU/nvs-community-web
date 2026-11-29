@@ -55,7 +55,7 @@ func UpdateMyTheme(c *gin.Context) {
 		JSDelay int    `json:"js_delay"` // delayed 模式的延迟秒数
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	removed, err := themem.SetUserTheme(userID, req.CSS, req.JS, req.JSMode, req.JSDelay)
@@ -82,7 +82,7 @@ func UpdateSiteTheme(c *gin.Context) {
 		Settings string `json:"settings"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	removed, err := themem.SetSiteTheme(req.CSS, req.JS, req.JSMode, req.JSDelay, req.Settings)

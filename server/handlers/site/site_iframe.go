@@ -48,7 +48,7 @@ func UpdateSiteIframe(c *gin.Context) {
 		Enabled bool   `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.URL = strings.TrimSpace(req.URL)

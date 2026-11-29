@@ -29,7 +29,7 @@ func AiSubmitAgent(c *gin.Context) {
 	}
 	var in aim.AgentSubmission
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -116,7 +116,7 @@ func AdminReviewAgentSubmission(c *gin.Context) {
 		Note   string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	switch strings.ToLower(strings.TrimSpace(req.Action)) {
@@ -151,7 +151,7 @@ func AdminGetAgentSubmitConfig(c *gin.Context) {
 func AdminSaveAgentSubmitConfig(c *gin.Context) {
 	var cfg aim.AgentSubmitConfig
 	if err := c.ShouldBindJSON(&cfg); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aim.SetAgentSubmitConfig(cfg); err != nil {

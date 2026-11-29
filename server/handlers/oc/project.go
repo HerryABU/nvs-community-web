@@ -60,7 +60,7 @@ func CreateProject(c *gin.Context) {
 	}
 	var in oc.ProjectInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := oc.CreateProject(uid, in)
@@ -80,7 +80,7 @@ func UpdateProject(c *gin.Context) {
 	}
 	var in oc.ProjectInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := oc.UpdateProject(uid, parseUint(c.Param("pid")), in)
@@ -111,7 +111,7 @@ func ProjectAccess(c *gin.Context) {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	token, err := oc.VerifyProjectPassword(parseUint(c.Param("pid")), strings.TrimSpace(in.Password))
@@ -146,7 +146,7 @@ func AddProjectMember(c *gin.Context) {
 		Role     string `json:"role"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	m, err := oc.AddProjectMember(parseUint(c.Param("pid")), uid, in.Username, in.Role)
@@ -168,7 +168,7 @@ func UpdateProjectMemberRole(c *gin.Context) {
 		Role string `json:"role"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	target := parseUint(c.Param("uid"))
@@ -206,7 +206,7 @@ func AttachWorld(c *gin.Context) {
 		BookID uint `json:"book_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := oc.AttachWorldToProject(parseUint(c.Param("pid")), in.BookID, uid, isAdmin(c)); err != nil {
@@ -251,7 +251,7 @@ func SetCharacterProject(c *gin.Context) {
 		CharacterID uint `json:"character_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := oc.SetCharacterProject(parseUint(c.Param("pid")), in.CharacterID, uid, isAdmin(c)); err != nil {
@@ -286,7 +286,7 @@ func AddWorldLink(c *gin.Context) {
 		Label      string `json:"label"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	l, err := oc.AddWorldLink(in.FromBookID, in.ToBookID, in.Label, uid, isAdmin(c))

@@ -551,7 +551,7 @@ func IsMember(userID uint) bool {
 // 供 MarkOrderPaid 复用同一事务，避免「状态已改但入账失败」的不一致）。
 func appendTokenLedgerTx(tx *gorm.DB, userID uint, ttype string, amount int64, refType string, refID uint, remark, priceSnapshot string) (int64, error) {
 	if userID == 0 {
-		return 0, fmt.Errorf("用户 ID 无效")
+		return 0, fmt.Errorf("用户编号不正确")
 	}
 	if amount == 0 {
 		return 0, fmt.Errorf("金额不能为 0")

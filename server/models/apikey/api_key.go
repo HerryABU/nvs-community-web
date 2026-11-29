@@ -114,7 +114,7 @@ func GetUserAPIPolicy(userID uint) *UserAPIPolicy {
 // 不依赖 struct 的零值语义，避免将来加字段时踩 GORM 零值坑。
 func SaveUserAPIPolicy(p *UserAPIPolicy) error {
 	if p == nil || p.UserID == 0 {
-		return fmt.Errorf("用户 ID 无效")
+		return fmt.Errorf("用户编号不正确")
 	}
 	now := time.Now()
 	cols := map[string]interface{}{

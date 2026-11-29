@@ -122,7 +122,7 @@ func RegenerateCover(c *gin.Context) {
 	uid := hctx.CurrentUserID(c)
 	id := parseUint(c.Param("id"))
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := feed.GetPostByID(id)

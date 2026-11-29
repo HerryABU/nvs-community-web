@@ -76,7 +76,7 @@ func AdminCreateAiModelKey(c *gin.Context) {
 		Weight int    `json:"weight"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	raw := strings.TrimSpace(req.Keys)
@@ -125,7 +125,7 @@ func AdminUpdateAiModelKey(c *gin.Context) {
 		Reset   bool    `json:"reset"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	fields := map[string]interface{}{}
@@ -234,7 +234,7 @@ func AdminSetAiCozeDefault(c *gin.Context) {
 	}
 	var req aihub.AiCozeDefault
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aihub.SetAiCozeDefault(req); err != nil {

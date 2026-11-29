@@ -100,11 +100,11 @@ func RenderContext(c *gin.Context) {
 		Vars      map[string]string `json:"vars"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.NovelID == 0 {
-		infra.BadRequest(c, "novel_id 无效")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	novel, nerr := models.GetNovelByID(req.NovelID)
@@ -164,7 +164,7 @@ func AdminCreate(c *gin.Context) {
 	}
 	var in prompttpl.Input
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	t, err := prompttpl.Create(in)
@@ -183,7 +183,7 @@ func AdminUpdate(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	var in prompttpl.Input
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	t, err := prompttpl.Update(uint(id), in)
@@ -254,7 +254,7 @@ func AdminPreview(c *gin.Context) {
 		Vars      map[string]string       `json:"vars"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if strings.TrimSpace(req.Content) == "" {

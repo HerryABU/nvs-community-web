@@ -190,7 +190,7 @@ func AiStatus(c *gin.Context) {
 	id64, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	id := uint(id64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	g, err := groups.GetGroup(id)

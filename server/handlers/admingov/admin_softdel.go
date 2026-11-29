@@ -62,7 +62,7 @@ func AdminModerateContent(c *gin.Context) {
 		Action string `json:"action"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := SoftDeleteContent(c, req.Type, req.ID, req.Reason, "admin", req.Action); err != nil {

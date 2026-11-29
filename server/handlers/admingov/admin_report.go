@@ -36,7 +36,7 @@ func CreateReport(c *gin.Context) {
 		Detail     string `json:"detail"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -197,7 +197,7 @@ func HandleReport(c *gin.Context) {
 		DeleteTarget bool   `json:"delete_target"` // 判定成立时是否删除被举报内容
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Status != "accepted" && req.Status != "rejected" {

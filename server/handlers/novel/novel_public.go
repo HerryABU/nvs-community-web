@@ -257,7 +257,7 @@ func UnifiedSearch(c *gin.Context) {
 func GetNovelIndex(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品 ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	buf, ok := novelindex.Load(uint(id))
@@ -280,7 +280,7 @@ func GetNovelIndex(c *gin.Context) {
 func GetNovel(c *gin.Context) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品 ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 
@@ -321,7 +321,7 @@ func GetNovel(c *gin.Context) {
 func GetNovelLikes(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "无效的作品 ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	userID := hctx.CurrentUserID(c)
@@ -342,7 +342,7 @@ func ToggleNovelLike(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "无效的作品 ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	novel, err := models.GetNovelByID(uint(id))

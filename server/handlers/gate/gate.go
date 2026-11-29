@@ -64,7 +64,7 @@ func SaveGateConfig(c *gin.Context) {
 	}
 	var in gate.Config
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := gate.Save(in); err != nil {
@@ -101,7 +101,7 @@ func CreateInvites(c *gin.Context) {
 		TTLHours int    `json:"ttl_hours"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if in.Count <= 0 {

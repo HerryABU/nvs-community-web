@@ -37,7 +37,7 @@ func GenerateChapter(c *gin.Context) {
 	}
 	var in generateChapterInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	part := in.Part
@@ -129,7 +129,7 @@ func GenerateAllMaterials(c *gin.Context) {
 	}
 	var in generateAllInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	steps := []string{CompSetting, CompCharacter, CompOutline, CompTimeline}

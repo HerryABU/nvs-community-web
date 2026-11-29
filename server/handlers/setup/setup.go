@@ -64,7 +64,7 @@ func SetupDBTest(c *gin.Context) {
 		Database models.DBConfig `json:"database"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.Database.Driver = strings.ToLower(strings.TrimSpace(req.Database.Driver))
@@ -107,7 +107,7 @@ func SetupInstall(c *gin.Context) {
 		} `json:"admin"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

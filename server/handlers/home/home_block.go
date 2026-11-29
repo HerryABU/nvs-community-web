@@ -68,7 +68,7 @@ func AdminCreateHomeBlock(c *gin.Context) {
 		SortOrder int    `json:"sort_order"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if !theme.IsValidHomeBlockType(req.Type) {
@@ -116,7 +116,7 @@ func AdminUpdateHomeBlock(c *gin.Context) {
 		Type      *string `json:"type"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	updates := map[string]interface{}{}
@@ -191,7 +191,7 @@ func AdminReorderHomeBlocks(c *gin.Context) {
 		IDs []uint `json:"ids" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || len(req.IDs) == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := theme.ReorderHomeBlocks(req.IDs); err != nil {

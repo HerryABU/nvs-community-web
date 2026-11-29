@@ -147,7 +147,7 @@ func CreateBadWord(c *gin.Context) {
 		Description string `json:"description"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Name == "" || req.Pattern == "" {
@@ -215,7 +215,7 @@ func UpdateBadWord(c *gin.Context) {
 		Description string `json:"description"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Name != "" {
@@ -338,7 +338,7 @@ func TestBadWord(c *gin.Context) {
 		Text        string `json:"text"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Pattern == "" {
@@ -488,7 +488,7 @@ func HandleBadWordFlag(c *gin.Context) {
 		DeleteContent bool   `json:"delete_content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	switch req.Status {

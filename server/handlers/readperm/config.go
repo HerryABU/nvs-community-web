@@ -33,7 +33,7 @@ func AdminSaveConfig(c *gin.Context) {
 	}
 	var in rp.Config
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := rp.Save(in); err != nil {

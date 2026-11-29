@@ -74,7 +74,7 @@ func CreateDocument(c *gin.Context) {
 		SortOrder  *int   `json:"sort_order"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	kind := strings.TrimSpace(req.Kind)
@@ -138,7 +138,7 @@ func UpdateDocument(c *gin.Context) {
 		SortOrder  *int    `json:"sort_order"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	fields := map[string]interface{}{}

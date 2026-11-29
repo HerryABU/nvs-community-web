@@ -52,6 +52,15 @@ func BadRequest(c *gin.Context, message string) {
 	Error(c, http.StatusBadRequest, CodeBadRequest, message)
 }
 
+// BadRequestErr 请求体绑定失败时用：对外只回一句人话，
+// 原始解析错误挂到 gin 的 Errors 里留作排查，绝不把 Go 错误原文吐给前端。
+func BadRequestErr(c *gin.Context, err error, message string) {
+	if err != nil {
+		_ = c.Error(err)
+	}
+	BadRequest(c, message)
+}
+
 func Unauthorized(c *gin.Context, message string) {
 	Error(c, http.StatusUnauthorized, CodeUnauthorized, message)
 }

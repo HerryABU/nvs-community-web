@@ -147,7 +147,7 @@ func GetUserForumQuota(userID uint) *UserForumQuota {
 // 导致「剥夺建版权利」静默失效（表现为仍然能建版）。这里按列显式写死。
 func SaveUserForumQuota(q *UserForumQuota) error {
 	if q == nil || q.UserID == 0 {
-		return fmt.Errorf("用户 ID 无效")
+		return fmt.Errorf("用户编号不正确")
 	}
 	if q.MaxForums < -1 {
 		q.MaxForums = -1

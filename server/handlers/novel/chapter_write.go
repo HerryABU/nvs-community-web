@@ -73,7 +73,7 @@ func CreateChapter(c *gin.Context) {
 		Images     string `json:"images"`      // 章节图片集（comic/image 形态）：有序 JSON 数组 [{url,caption}]
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -247,7 +247,7 @@ func UpdateChapter(c *gin.Context) {
 		Images *string `json:"images"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

@@ -38,7 +38,7 @@ func AiMemoryList(c *gin.Context) {
 	}
 	novelID, _ := strconv.ParseUint(c.Query("novel_id"), 10, 64)
 	if novelID == 0 {
-		infra.BadRequest(c, "novel_id 无效")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	if !ensureNovelOwner(c, uint(novelID)) {
@@ -71,11 +71,11 @@ func AiMemorySaveOutline(c *gin.Context) {
 		Content string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.NovelID == 0 {
-		infra.BadRequest(c, "novel_id 无效")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	if !ensureNovelOwner(c, req.NovelID) {
@@ -104,11 +104,11 @@ func AiMemorySaveCharacters(c *gin.Context) {
 		Content string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.NovelID == 0 {
-		infra.BadRequest(c, "novel_id 无效")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	if !ensureNovelOwner(c, req.NovelID) {
@@ -137,7 +137,7 @@ func AiMemorySaveSummary(c *gin.Context) {
 		Content   string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.NovelID == 0 || req.ChapterID == 0 {
@@ -169,7 +169,7 @@ func AiMemoryDeleteSummary(c *gin.Context) {
 		ChapterID uint `json:"chapter_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.NovelID == 0 || req.ChapterID == 0 {
@@ -199,11 +199,11 @@ func AiMemoryContext(c *gin.Context) {
 		Budget    int    `json:"budget"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.NovelID == 0 {
-		infra.BadRequest(c, "novel_id 无效")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	if !ensureNovelOwner(c, req.NovelID) {

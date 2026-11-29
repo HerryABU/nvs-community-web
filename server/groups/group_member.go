@@ -83,7 +83,7 @@ func IsGroupMemberActive(groupID, userID uint) bool {
 // 返回加入后的状态（active/pending）
 func JoinGroup(g *Group, user *models.User, inviteCode string) (string, error) {
 	if g == nil || user == nil {
-		return "", fmt.Errorf("参数错误")
+		return "", fmt.Errorf("请求有误，请检查后重试")
 	}
 	if g.Status == GroupStatusBanned {
 		return "", fmt.Errorf("该群组已被平台封禁")

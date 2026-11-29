@@ -78,7 +78,7 @@ func AiGalleryPublish(c *gin.Context) {
 		Style  string `json:"style"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aihub.PublishAiMedia(uint(id), userID, req.Public, req.Title, req.Style); err != nil {

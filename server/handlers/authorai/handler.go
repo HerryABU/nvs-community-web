@@ -106,7 +106,7 @@ func CreateProject(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	var in createProjectInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	title := strings.TrimSpace(in.Title)
@@ -147,7 +147,7 @@ func UpdateProject(c *gin.Context) {
 	}
 	var in updateProjectInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	if in.Title != nil {
@@ -224,7 +224,7 @@ func GenerateComponent(c *gin.Context) {
 	}
 	var in generateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	content, err := generateViaTemplate(p, in.Component, in.Prompt)

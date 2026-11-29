@@ -35,7 +35,7 @@ func RemoveFromShelf(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	novelID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 
@@ -52,7 +52,7 @@ func CheckShelf(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	novelID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 

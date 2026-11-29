@@ -71,7 +71,7 @@ func Create(c *gin.Context) {
 		Status   string   `json:"status"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	in.Content = sanitize(in.Content)
@@ -113,7 +113,7 @@ func Update(c *gin.Context) {
 		Status   string   `json:"status"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := feed.UpdatePost(uid, parseUint(c.Param("id")), feed.PostInput{
@@ -202,7 +202,7 @@ func CreateComment(c *gin.Context) {
 		ParentID uint   `json:"parent_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	cm, err := feed.CreateComment(parseUint(c.Param("id")), uid, in.ParentID, sanitize(in.Content))
@@ -256,7 +256,7 @@ func SetConfig(c *gin.Context) {
 		MaxMicroImages int `json:"max_micro_images"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || in.MaxMicroImages <= 0 {
-		infra.BadRequest(c, "参数错误：请给出 1~50 的整数")
+		infra.BadRequest(c, "数量请填 1 到 50 之间的整数")
 		return
 	}
 	if err := feed.SetMaxMicroImages(in.MaxMicroImages); err != nil {

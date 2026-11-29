@@ -246,7 +246,7 @@ func AdminDBMigrate(c *gin.Context) {
 	}
 	var req models.DBConfig
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.Driver = strings.ToLower(strings.TrimSpace(req.Driver))
@@ -537,7 +537,7 @@ func AdminDBBackupConfigPut(c *gin.Context) {
 		Interval *int  `json:"interval"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "请求参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Enabled != nil {

@@ -99,7 +99,7 @@ func AiEstimate(c *gin.Context) {
 		MaxTokens int    `json:"max_tokens"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	m, err := aim.GetEnabledAiModel(req.ModelID)
@@ -149,7 +149,7 @@ func AiComplete(c *gin.Context) {
 		UseMemory bool `json:"use_memory"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	action := strings.TrimSpace(req.Action)

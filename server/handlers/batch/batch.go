@@ -97,7 +97,7 @@ func BatchHandler(c *gin.Context) {
 		TimeoutMs int            `json:"timeout_ms"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误：缺少 requests 数组")
+		infra.BadRequest(c, "没有收到要处理的内容")
 		return
 	}
 	if len(req.Requests) == 0 {

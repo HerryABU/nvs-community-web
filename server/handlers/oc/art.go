@@ -49,7 +49,7 @@ func CreateCharacterArt(c *gin.Context) {
 	}
 	var in oc.ArtInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	a, err := oc.CreateCharacterArt(uid, parseUint(c.Param("cid")), isAdmin(c), in)
@@ -69,7 +69,7 @@ func UpdateCharacterArt(c *gin.Context) {
 	}
 	var in oc.ArtInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	a, err := oc.UpdateCharacterArt(uid, parseUint(c.Param("aid")), isAdmin(c), in)

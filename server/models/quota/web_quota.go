@@ -188,7 +188,7 @@ func GetUserWebQuotaOverride(userID uint) *UserWebQuota {
 // 导致「剥夺公开权利 / 解除大小限制」静默失效。
 func SetUserWebQuotaOverride(userID uint, quota, quotaSizeMB int, note string) error {
 	if userID == 0 {
-		return fmt.Errorf("用户 ID 无效")
+		return fmt.Errorf("用户编号不正确")
 	}
 	if quota < WebQuotaFollowGlobal {
 		quota = WebQuotaFollowGlobal

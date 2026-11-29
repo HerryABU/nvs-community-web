@@ -52,7 +52,7 @@ func AiMyKeyCreate(c *gin.Context) {
 		ModelID string `json:"model_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if strings.TrimSpace(req.BaseURL) == "" || strings.TrimSpace(req.ApiKey) == "" {
@@ -71,7 +71,7 @@ func AiMyKeyCreate(c *gin.Context) {
 func AiMyKeyDelete(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aicost.DeleteUserAiKey(uint(id), hctx.CurrentUserID(c)); err != nil {
@@ -85,7 +85,7 @@ func AiMyKeyDelete(c *gin.Context) {
 func AiMyKeySetDefault(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aicost.SetDefaultUserAiKey(uint(id), hctx.CurrentUserID(c)); err != nil {

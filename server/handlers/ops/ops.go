@@ -56,7 +56,7 @@ func SaveNavMenu(c *gin.Context) {
 	}
 	var in siteops.NavMenu
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	item, err := siteops.SaveNavMenu(in)
@@ -74,7 +74,7 @@ func DeleteNavMenu(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := siteops.DeleteNavMenu(uint(id)); err != nil {
@@ -116,7 +116,7 @@ func SaveCarousel(c *gin.Context) {
 	}
 	var in siteops.Carousel
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	item, err := siteops.SaveCarousel(in)
@@ -184,7 +184,7 @@ func SaveCheckIn(c *gin.Context) {
 	}
 	var in siteops.CheckInConfig
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := siteops.SaveCheckInConfig(in); err != nil {
@@ -226,7 +226,7 @@ func SaveVisitSetting(c *gin.Context) {
 	}
 	var in siteops.VisitSetting
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := siteops.SaveVisitSetting(in); err != nil {
@@ -281,7 +281,7 @@ func SaveLive(c *gin.Context) {
 	}
 	var in siteops.LiveSetting
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := siteops.SaveLiveSetting(in); err != nil {

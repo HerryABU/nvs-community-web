@@ -70,7 +70,7 @@ func GroupPostCreate(c *gin.Context) {
 		AiAssisted bool   `json:"ai_assisted"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	// 违禁词：替换/删除动作在保存前生效，mark 动作留待审标记
@@ -150,7 +150,7 @@ func GroupPostReview(c *gin.Context) {
 		Approve bool `json:"approve"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := groups.ReviewGroupPost(uint(pid), uid, middleware.UserRole(c), req.Approve); err != nil {
@@ -227,7 +227,7 @@ func GroupReplyCreate(c *gin.Context) {
 		Content string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	cleaned, badHits := security.ApplyBadWords(req.Content, "group")

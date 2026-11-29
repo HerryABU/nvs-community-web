@@ -57,7 +57,7 @@ func Purchase(c *gin.Context) {
 		ContentID   uint   `json:"content_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.ContentID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if !rp.IsKnownContentType(req.ContentType) {
@@ -85,7 +85,7 @@ func PurchaseStatus(c *gin.Context) {
 	contentType := c.Query("type")
 	id, _ := strconv.ParseUint(c.Query("id"), 10, 64)
 	if !rp.IsKnownContentType(contentType) || id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	infra.Success(c, gin.H{

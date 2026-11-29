@@ -216,7 +216,7 @@ func AiHubChatStream(c *gin.Context) {
 		RegenerateMsgID uint `json:"regenerate_msg_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	msg := strings.TrimSpace(req.Message)

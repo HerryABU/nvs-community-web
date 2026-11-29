@@ -56,7 +56,7 @@ func ListAuthorBlogCategories(c *gin.Context) {
 func GetBlogLikes(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "无效的博客ID")
+		infra.BadRequest(c, "博客编号不正确")
 		return
 	}
 	userID := hctx.CurrentUserID(c)
@@ -73,7 +73,7 @@ func ToggleBlogLike(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "无效的博客ID")
+		infra.BadRequest(c, "博客编号不正确")
 		return
 	}
 	blog, err := blogm.GetBlogByID(uint(id))
@@ -95,7 +95,7 @@ func ToggleBlogLike(c *gin.Context) {
 func GetBlogFavorites(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "无效的博客ID")
+		infra.BadRequest(c, "博客编号不正确")
 		return
 	}
 	userID := hctx.CurrentUserID(c)
@@ -116,7 +116,7 @@ func ToggleBlogFavorite(c *gin.Context) {
 	}
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if id == 0 {
-		infra.BadRequest(c, "无效的博客ID")
+		infra.BadRequest(c, "博客编号不正确")
 		return
 	}
 	blog, err := blogm.GetBlogByID(uint(id))
@@ -269,7 +269,7 @@ func UpdateBlogCategory(c *gin.Context) {
 		SortOrder *int   `json:"sort_order"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	updates := map[string]interface{}{}
@@ -484,7 +484,7 @@ func AdminReviewBlogCategory(c *gin.Context) {
 		Reason string `json:"reason"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	switch req.Action {
@@ -537,7 +537,7 @@ func AdminSetCategoryReviewMode(c *gin.Context) {
 		Mode string `json:"mode" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Mode != siteops.CategoryReviewModePost && req.Mode != siteops.CategoryReviewModePreOpen {

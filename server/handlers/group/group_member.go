@@ -66,7 +66,7 @@ func GroupInvite(c *gin.Context) {
 		Username string `json:"username"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	operator, _ := models.GetUserByID(uid)
@@ -94,7 +94,7 @@ func GroupMemberApprove(c *gin.Context) {
 		Approve bool `json:"approve"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := groups.ApproveMember(uint(gid), uid, middleware.UserRole(c), uint(target), req.Approve); err != nil {
@@ -126,7 +126,7 @@ func GroupMemberSetRole(c *gin.Context) {
 		Role string `json:"role"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := groups.SetMemberRole(uint(gid), uid, middleware.UserRole(c), uint(target), req.Role); err != nil {
@@ -148,7 +148,7 @@ func GroupMemberMute(c *gin.Context) {
 		Minutes int `json:"minutes"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := groups.MuteMember(uint(gid), uid, middleware.UserRole(c), uint(target), req.Minutes); err != nil {
@@ -196,7 +196,7 @@ func GroupAnnounce(c *gin.Context) {
 		Content string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := groups.SetGroupAnnouncement(uint(gid), uid, middleware.UserRole(c), req.Content); err != nil {

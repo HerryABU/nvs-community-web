@@ -41,7 +41,7 @@ func UpdateForumQuotaConfig(c *gin.Context) {
 		MaxPerUser int `json:"max_per_user"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.MaxPerUser < 0 || req.MaxPerUser > 1000 {
@@ -63,7 +63,7 @@ func SetUserForumQuota(c *gin.Context) {
 	}
 	uid, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if uid == 0 {
-		infra.BadRequest(c, "用户 ID 无效")
+		infra.BadRequest(c, "用户编号不正确")
 		return
 	}
 	if _, err := models.GetUserByID(uint(uid)); err != nil {
@@ -75,7 +75,7 @@ func SetUserForumQuota(c *gin.Context) {
 		Note      string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.MaxForums == nil {

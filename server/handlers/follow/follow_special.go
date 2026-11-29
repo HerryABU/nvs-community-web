@@ -22,7 +22,7 @@ func ToggleSpecialFollow(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	targetID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || targetID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if uint(targetID) == userID {
@@ -41,7 +41,7 @@ func ToggleSpecialFollow(c *gin.Context) {
 		Special bool `json:"special"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

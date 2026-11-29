@@ -61,7 +61,7 @@ func UpdateMyHomeCustomize(c *gin.Context) {
 		FullPage bool   `json:"full_page"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := theme.SetUserHomeCustomize(uid, req.RawHTML); err != nil {
@@ -103,7 +103,7 @@ func UpdateAuthorHomeCustomize(c *gin.Context) {
 		FullPage bool   `json:"full_page"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	safe, removed, hadIssues, err := theme.SubmitAuthorHomeCustomize(id, req.RawHTML, req.FullPage)
@@ -178,7 +178,7 @@ func ReviewHomeCustomize(c *gin.Context) {
 		Note   string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.Action = strings.ToLower(strings.TrimSpace(req.Action))

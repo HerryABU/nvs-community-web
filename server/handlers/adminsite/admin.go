@@ -596,7 +596,7 @@ func RequestWithdraw(c *gin.Context) {
 		Account string  `json:"account"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.Amount <= 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

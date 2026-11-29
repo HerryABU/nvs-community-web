@@ -39,7 +39,7 @@ func AiHubVideoSubmit(c *gin.Context) {
 		Confirm   bool   `json:"confirm"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	prompt := strings.TrimSpace(req.Prompt)

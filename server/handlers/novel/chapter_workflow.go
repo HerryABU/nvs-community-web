@@ -80,7 +80,7 @@ func ReviewChapter(c *gin.Context) {
 		Note    string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	status := models.ChapterStatusRejected

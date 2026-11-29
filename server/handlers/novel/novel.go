@@ -92,7 +92,7 @@ func CreateNovel(c *gin.Context) {
 
 	var input CreateNovelInput
 	if err := c.ShouldBindJSON(&input); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
@@ -212,7 +212,7 @@ func UpdateNovel(c *gin.Context) {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品 ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 
@@ -234,7 +234,7 @@ func UpdateNovel(c *gin.Context) {
 
 	var input UpdateNovelInput
 	if err := c.ShouldBindJSON(&input); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
@@ -354,7 +354,7 @@ func DeleteNovel(c *gin.Context) {
 
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品 ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 

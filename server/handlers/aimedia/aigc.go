@@ -163,7 +163,7 @@ func AiAigcExport(c *gin.Context) {
 		Prompt        string `json:"prompt"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -387,7 +387,7 @@ func fileExists(p string) bool {
 func AdminSaveAigcConfig(c *gin.Context) {
 	var cfg aiops.AigcConfig
 	if err := c.ShouldBindJSON(&cfg); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if cfg.Enabled && strings.TrimSpace(cfg.ContentProducer) == "" {

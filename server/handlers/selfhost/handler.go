@@ -89,7 +89,7 @@ func ListMyProjects(c *gin.Context) {
 func CreateProject(c *gin.Context) {
 	var in selfhost.Project
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := selfhost.CreateProject(middleware.UserID(c), in)
@@ -104,7 +104,7 @@ func CreateProject(c *gin.Context) {
 func UpdateProject(c *gin.Context) {
 	var in selfhost.Project
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := selfhost.UpdateProject(middleware.UserID(c), parseUint(c.Param("id")), in, isAdmin(c))
@@ -167,7 +167,7 @@ func SetVisibility(c *gin.Context) {
 		Visibility string `json:"visibility"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.SetVisibility(parseUint(c.Param("id")), middleware.UserID(c), in.Visibility, isAdmin(c)); err != nil {
@@ -300,7 +300,7 @@ func RequestAccess(c *gin.Context) {
 		Note string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	g, err := selfhost.RequestGrant(parseUint(c.Param("id")), middleware.UserID(c), in.Kind, in.Note)
@@ -327,7 +327,7 @@ func ReviewAccess(c *gin.Context) {
 		Approve bool `json:"approve"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.ReviewGrant(parseUint(c.Param("id")), middleware.UserID(c), in.Approve); err != nil {
@@ -353,7 +353,7 @@ func SetSharing(c *gin.Context) {
 		BinaryShared bool `json:"binary_shared"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.SetSharing(parseUint(c.Param("id")), middleware.UserID(c), in.SourceShared, in.BinaryShared, isAdmin(c)); err != nil {
@@ -425,7 +425,7 @@ func PlazaAll(c *gin.Context) {
 func CreateRuntimeRequest(c *gin.Context) {
 	var in selfhost.RuntimeRequest
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.CreateRuntimeRequest(middleware.UserID(c), in)
@@ -463,7 +463,7 @@ func AdminReviewRuntimeRequest(c *gin.Context) {
 		Note     string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.ReviewRuntimeRequest(parseUint(c.Param("id")), middleware.UserID(c), in.Approve, in.Language, in.Version, in.ExecPath, in.Note)
@@ -546,7 +546,7 @@ func AdminProbeIsoMode(c *gin.Context) {
 func AdminSaveIsoService(c *gin.Context) {
 	var in selfhost.IsoService
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	s, err := selfhost.SaveIsoService(in)
@@ -562,7 +562,7 @@ func AdminToggleIsoService(c *gin.Context) {
 		Enabled bool `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.ToggleIsoService(parseUint(c.Param("id")), in.Enabled); err != nil {
@@ -594,7 +594,7 @@ func AdminListRuntimes(c *gin.Context) {
 func AdminCreateRuntime(c *gin.Context) {
 	var in selfhost.Runtime
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.CreateRuntime(in)
@@ -608,7 +608,7 @@ func AdminCreateRuntime(c *gin.Context) {
 func AdminUpdateRuntime(c *gin.Context) {
 	var in selfhost.Runtime
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.UpdateRuntime(parseUint(c.Param("id")), in)
@@ -656,7 +656,7 @@ type reviewInput struct {
 func AdminReview(c *gin.Context) {
 	var in reviewInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.ReviewProject(parseUint(c.Param("id")), middleware.UserID(c), in.Approve, in.Note, in.WaiveSource); err != nil {
@@ -674,7 +674,7 @@ type suspendInput struct {
 func AdminSuspend(c *gin.Context) {
 	var in suspendInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.SuspendProject(parseUint(c.Param("id")), middleware.UserID(c), in.Suspend, in.Note); err != nil {
@@ -722,7 +722,7 @@ func AdminListPortMaps(c *gin.Context) {
 func AdminSavePortMap(c *gin.Context) {
 	var in selfhost.PortMap
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := selfhost.SavePortMap(in)
@@ -738,7 +738,7 @@ func AdminTogglePortMap(c *gin.Context) {
 		Enabled bool `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.TogglePortMap(parseUint(c.Param("id")), in.Enabled); err != nil {
@@ -770,7 +770,7 @@ func AdminListDirectRoutes(c *gin.Context) {
 func AdminSaveDirectRoute(c *gin.Context) {
 	var in selfhost.DirectRoute
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.SaveDirectRoute(in)
@@ -786,7 +786,7 @@ func AdminToggleDirectRoute(c *gin.Context) {
 		Enabled bool `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := selfhost.ToggleDirectRoute(parseUint(c.Param("id")), in.Enabled); err != nil {
@@ -819,7 +819,7 @@ func AdminListRoutes(c *gin.Context) {
 func AdminSaveRoute(c *gin.Context) {
 	var in selfhost.Route
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.UpsertRoute(in)
@@ -835,7 +835,7 @@ func AdminToggleRoute(c *gin.Context) {
 		Enabled bool `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	r, err := selfhost.SetRouteEnabled(parseUint(c.Param("id")), in.Enabled)
@@ -863,7 +863,7 @@ func AdminSaveConfig(c *gin.Context) {
 		SourceRequired *bool `json:"source_required"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if in.SourceRequired == nil {

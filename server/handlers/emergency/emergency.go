@@ -188,7 +188,7 @@ func UnlockEmergency(c *gin.Context) {
 		Password string `json:"password"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	hash := models.GetPlatformConfig("emergency_password_hash")
@@ -379,7 +379,7 @@ func PreviewEmergencyContent(c *gin.Context) {
 		ID    uint64 `json:"id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if !verifyEmergencyToken(req.Token) {
@@ -568,7 +568,7 @@ func DeleteEmergencyContent(c *gin.Context) {
 		ID    uint64 `json:"id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if !verifyEmergencyToken(req.Token) {

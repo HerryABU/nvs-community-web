@@ -38,7 +38,7 @@ func AiPromptCreate(c *gin.Context) {
 	userID := hctx.CurrentUserID(c)
 	var req aiPromptReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	p, err := aiops.CreateAiPrompt(userID, req.Kind, req.Category, req.Title, req.Content)
@@ -55,7 +55,7 @@ func AiPromptUpdate(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	var req aiPromptReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aiops.UpdateAiPrompt(uint(id), userID, req.Kind, req.Category, req.Title, req.Content); err != nil {

@@ -44,7 +44,7 @@ func SaveDecoyProfile(c *gin.Context) {
 		Profile string `json:"decoy_profile"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	next, err := honeypot.SaveDecoyProfile(in.Profile)
@@ -87,7 +87,7 @@ func SaveConfig(c *gin.Context) {
 	}
 	var in honeypot.Setting
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	set, err := honeypot.SaveSetting(in)
@@ -199,7 +199,7 @@ func Unban(c *gin.Context) {
 		IP string `json:"ip"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || in.IP == "" {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	honeypot.Unban(in.IP)
@@ -216,7 +216,7 @@ func Ban(c *gin.Context) {
 		Minutes int    `json:"minutes"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || in.IP == "" {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if in.Minutes <= 0 {

@@ -41,7 +41,7 @@ func SaveAiBudget(c *gin.Context) {
 	}
 	var in aim.AiBudgetConfig
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aim.SaveAiBudgetConfig(in); err != nil {
@@ -70,7 +70,7 @@ func SaveAiThrottle(c *gin.Context) {
 	}
 	var in aiops.AiThrottleConfig
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aiops.SaveAiThrottleConfig(in); err != nil {

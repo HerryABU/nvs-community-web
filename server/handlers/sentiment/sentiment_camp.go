@@ -150,7 +150,7 @@ func SetCampTargetSetting(c *gin.Context) {
 		Enabled     *bool  `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || in.Enabled == nil {
-		infra.BadRequest(c, "参数错误：需 content_type、content_id、enabled")
+		infra.BadRequest(c, "请指定内容类型、内容编号与启用状态")
 		return
 	}
 	if in.ContentType == "" || in.ContentID == 0 {
@@ -243,7 +243,7 @@ func CreateCampMark(c *gin.Context) {
 	}
 	var in campMarkInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if in.CampID == "" {
@@ -374,7 +374,7 @@ func AnalyzeCamp(c *gin.Context) {
 		Save        *bool  `json:"save"` // 默认 true；false 只预览不落库
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if strings.TrimSpace(in.Text) == "" {
@@ -683,7 +683,7 @@ func RequestUpdateCampMark(c *gin.Context) {
 	}
 	var in campMarkUpdateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if in.CampID == "" {
@@ -774,7 +774,7 @@ func UpdateCampMark(c *gin.Context) {
 	}
 	var in campMarkEditable
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if in.CampID == "" {

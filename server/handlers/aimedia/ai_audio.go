@@ -49,7 +49,7 @@ func Speech(c *gin.Context) {
 		ModelID uint   `json:"model_id"` // 0=自动选一个可用的 audio 模型
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	text := strings.TrimSpace(req.Text)

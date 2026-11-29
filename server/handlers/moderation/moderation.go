@@ -33,7 +33,7 @@ func SaveModerationConfig(c *gin.Context) {
 	}
 	var cfg moderation.ModerationConfig
 	if err := c.ShouldBindJSON(&cfg); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if cfg.BatchIntervalHours <= 0 {
@@ -106,7 +106,7 @@ func DecideModerationRecord(c *gin.Context) {
 		Reason string `json:"reason"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	rec, err := moderation.GetRecord(uint(id))

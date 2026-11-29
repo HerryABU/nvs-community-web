@@ -108,7 +108,7 @@ func ExportMediaTask(c *gin.Context) {
 	uid := hctx.CurrentUserID(c)
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if uid == 0 || id == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	task, err := aim.GetAiMediaTask(uint(id), uid)

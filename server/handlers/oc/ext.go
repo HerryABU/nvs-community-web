@@ -51,7 +51,7 @@ func CreateEmote(c *gin.Context) {
 		Note string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	e, err := oc.CreateEmote(uid, in.Key, in.URL, in.Note)

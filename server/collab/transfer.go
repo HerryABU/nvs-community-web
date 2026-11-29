@@ -25,7 +25,7 @@ var ErrTransferSelf = errors.New("不能把主笔转让给自己")
 // Transfer 转让主笔（actorID 必须是现任主笔或平台）
 func Transfer(novelID, actorID, toUserID uint, isPlatform bool) error {
 	if novelID == 0 || toUserID == 0 {
-		return errors.New("参数错误")
+		return errors.New("请求有误，请检查后重试")
 	}
 	novel, err := models.GetNovelByID(novelID)
 	if err != nil || novel == nil {

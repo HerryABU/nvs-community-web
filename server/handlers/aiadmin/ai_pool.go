@@ -65,7 +65,7 @@ func AdminSetAiConfig(c *gin.Context) {
 		Enabled *bool `json:"enabled"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Enabled == nil {
@@ -175,7 +175,7 @@ func AdminCreateAiModel(c *gin.Context) {
 	}
 	var req aiModelInput
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	name := strings.TrimSpace(req.Name)
@@ -269,7 +269,7 @@ func AdminUpdateAiModel(c *gin.Context) {
 	}
 	var req aiModelInput
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	fields := map[string]interface{}{}

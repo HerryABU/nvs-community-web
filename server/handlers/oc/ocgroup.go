@@ -52,7 +52,7 @@ func CreateOcGroupHandler(c *gin.Context) {
 	}
 	var in oc.OcGroupInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	g, err := oc.CreateOcGroup(uid, in)
@@ -69,7 +69,7 @@ func UpdateOcGroupHandler(c *gin.Context) {
 	id := parseUint(c.Param("gid"))
 	var in oc.OcGroupInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	g, err := oc.UpdateOcGroup(uid, id, in)
@@ -142,7 +142,7 @@ func ReorderOcGroupMembersHandler(c *gin.Context) {
 		CharacterIDs []uint `json:"character_ids"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := oc.ReorderOcGroupMembers(id, uid, in.CharacterIDs); err != nil {
@@ -164,7 +164,7 @@ func ReviewOcGroupHandler(c *gin.Context) {
 		Note    string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := oc.ReviewOcGroup(id, in.Approve, in.Note); err != nil {

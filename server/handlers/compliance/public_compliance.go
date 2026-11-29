@@ -49,7 +49,7 @@ func UpdateUserPreferences(c *gin.Context) {
 		PersonalizedRecommend *bool `json:"personalized_recommend"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.PersonalizedRecommend != nil {

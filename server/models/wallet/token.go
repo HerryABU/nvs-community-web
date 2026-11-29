@@ -162,7 +162,7 @@ func GetTokenBalance(userID uint) int64 {
 // 返回本笔后的余额。
 func AppendTokenLedger(userID uint, ttype string, amount int64, refType string, refID uint, remark, priceSnapshot string) (int64, error) {
 	if userID == 0 {
-		return 0, fmt.Errorf("用户 ID 无效")
+		return 0, fmt.Errorf("用户编号不正确")
 	}
 	if amount == 0 {
 		return 0, fmt.Errorf("金额不能为 0")

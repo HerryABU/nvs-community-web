@@ -126,7 +126,7 @@ func CreateAPIKey(c *gin.Context) {
 		ExpiresAt   string `json:"expires_at"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := validateAllowedIPs(req.AllowedIPs); err != nil {
@@ -218,7 +218,7 @@ func UpdateAPIKey(c *gin.Context) {
 		IsActive    *bool   `json:"is_active"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	updates := map[string]interface{}{}
@@ -320,7 +320,7 @@ func UpdateRateLimitConfig(c *gin.Context) {
 	}
 	var cfg apikeym.APIRateLimitConfig
 	if err := c.ShouldBindJSON(&cfg); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := apikeym.SaveAPIRateLimitConfig(cfg); err != nil {
@@ -453,7 +453,7 @@ func AdminUpdateAPIKey(c *gin.Context) {
 		IsActive *bool   `json:"is_active"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	updates := map[string]interface{}{}

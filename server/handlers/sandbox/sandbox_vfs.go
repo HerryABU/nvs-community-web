@@ -41,7 +41,7 @@ func (v *VFSStore) getBucket(htmlID uint) map[string]string {
 func VFSRead(c *gin.Context) {
 	htmlID := parseHtmlID(c)
 	if htmlID == 0 {
-		infra.BadRequest(c, "无效的沙盒ID")
+		infra.BadRequest(c, "隔离空间编号不正确")
 		return
 	}
 	key := c.Query("key")
@@ -77,7 +77,7 @@ func VFSRead(c *gin.Context) {
 func VFSWrite(c *gin.Context) {
 	htmlID := parseHtmlID(c)
 	if htmlID == 0 {
-		infra.BadRequest(c, "无效的沙盒ID")
+		infra.BadRequest(c, "隔离空间编号不正确")
 		return
 	}
 	if !requireOwnedHTML(c, htmlID) {
@@ -89,7 +89,7 @@ func VFSWrite(c *gin.Context) {
 		Value string `json:"value" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: key和value为必填")
+		infra.BadRequest(c, "请填写键名和内容")
 		return
 	}
 
@@ -138,7 +138,7 @@ func VFSWrite(c *gin.Context) {
 func VFSDelete(c *gin.Context) {
 	htmlID := parseHtmlID(c)
 	if htmlID == 0 {
-		infra.BadRequest(c, "无效的沙盒ID")
+		infra.BadRequest(c, "隔离空间编号不正确")
 		return
 	}
 	if !requireOwnedHTML(c, htmlID) {
@@ -181,7 +181,7 @@ func requireOwnedHTML(c *gin.Context, htmlID uint) bool {
 func VFSList(c *gin.Context) {
 	htmlID := parseHtmlID(c)
 	if htmlID == 0 {
-		infra.BadRequest(c, "无效的沙盒ID")
+		infra.BadRequest(c, "隔离空间编号不正确")
 		return
 	}
 

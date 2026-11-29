@@ -53,7 +53,7 @@ func CreateDetail(c *gin.Context) {
 	}
 	var in detailInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	if !authoraim.ValidDetailModule(in.Module) {
@@ -90,7 +90,7 @@ func UpdateDetail(c *gin.Context) {
 	}
 	var in detailInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	if in.Module != "" {
@@ -187,7 +187,7 @@ func FromSeed(c *gin.Context) {
 	}
 	var in fromSeedInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	seed := strings.TrimSpace(in.Seed)
@@ -331,7 +331,7 @@ func RefineDetail(c *gin.Context) {
 	}
 	var in refineInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	mode := in.Mode

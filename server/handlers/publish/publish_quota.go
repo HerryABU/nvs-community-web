@@ -68,7 +68,7 @@ func AdminSetDailyPublishConfig(c *gin.Context) {
 	}
 	var cfg quota.DailyPublishConfig
 	if err := c.ShouldBindJSON(&cfg); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := quota.SetDailyPublishConfig(cfg); err != nil {
@@ -105,11 +105,11 @@ func AdminManagePublishOverride(c *gin.Context) {
 		Note    string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.UserID == 0 {
-		infra.BadRequest(c, "用户 ID 无效")
+		infra.BadRequest(c, "用户编号不正确")
 		return
 	}
 	if _, err := models.GetUserByID(req.UserID); err != nil {

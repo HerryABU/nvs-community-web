@@ -61,7 +61,7 @@ func VerifyEmailCode(c *gin.Context) {
 		Code  string `json:"code" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -125,7 +125,7 @@ func ResetPassword(c *gin.Context) {
 		NewPassword string `json:"new_password" binding:"required,min=6,max=128"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
@@ -174,7 +174,7 @@ func ChangePassword(c *gin.Context) {
 		NewPassword string `json:"new_password" binding:"required,min=6,max=128"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: 新密码长度至少6位")
+		infra.BadRequest(c, "新密码至少 6 位")
 		return
 	}
 

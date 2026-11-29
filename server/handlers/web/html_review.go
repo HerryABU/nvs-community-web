@@ -202,7 +202,7 @@ func ReviewHTML(c *gin.Context) {
 		PurgeFile bool   `json:"purge_file"` // 驳回时是否连封存件一起删除
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Action != "approve" && req.Action != "reject" {

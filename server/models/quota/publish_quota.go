@@ -146,7 +146,7 @@ func GetUserPublishQuotaOverride(userID uint) *UserPublishQuota {
 // 若走 struct Create，GORM 会忽略零值字段而套用列默认值 -1，导致限制静默失效。
 func SetUserPublishQuotaOverride(userID uint, count, wordCap int, note string) error {
 	if userID == 0 {
-		return fmt.Errorf("用户 ID 无效")
+		return fmt.Errorf("用户编号不正确")
 	}
 	if count < -1 {
 		count = -1

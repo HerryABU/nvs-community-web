@@ -20,7 +20,7 @@ import (
 func GetChapters(c *gin.Context) {
 	novelID, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil {
-		infra.BadRequest(c, "无效的作品ID")
+		infra.BadRequest(c, "作品编号不正确")
 		return
 	}
 	novel, err := models.GetNovelByID(uint(novelID))

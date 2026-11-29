@@ -38,7 +38,7 @@ func PhoneResetPassword(c *gin.Context) {
 		NewPassword string `json:"new_password" binding:"required,min=6,max=128"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: 新密码长度至少6位")
+		infra.BadRequest(c, "新密码至少 6 位")
 		return
 	}
 	phone := sms.NormalizePhone(req.Phone)
@@ -142,7 +142,7 @@ func PhoneLogin(c *gin.Context) {
 		CaptchaToken string `json:"captcha_token"` // 滑块验证码 pass token（站长开启滑块时必填）
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

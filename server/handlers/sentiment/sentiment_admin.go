@@ -43,7 +43,7 @@ func SaveSentimentConfig(c *gin.Context) {
 	}
 	var req store.Config
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req.ID = 1
@@ -158,7 +158,7 @@ func UpdateSentimentTerm(c *gin.Context) {
 	}
 	var req SentimentTermReq
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	before := t.Note
@@ -194,7 +194,7 @@ func ReviewSentimentTerm(c *gin.Context) {
 		Note   string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	var t store.Term
@@ -318,7 +318,7 @@ func SetContentTopic(c *gin.Context) {
 		Policy      string   `json:"policy"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.ContentID == 0 || req.ContentType == "" {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.Policy != "" && req.Policy != store.PolicyBlock &&

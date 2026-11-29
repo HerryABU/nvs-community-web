@@ -83,7 +83,7 @@ func Invite(c *gin.Context) {
 		Role     string `json:"role"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	m, err := collab.Invite(uint(novelID), uid, req.Username, req.Role)
@@ -105,7 +105,7 @@ func Update(c *gin.Context) {
 	target, _ := strconv.ParseUint(c.Param("uid"), 10, 64)
 	var in collab.UpdateInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := collab.Update(uint(novelID), uid, uint(target), in); err != nil {
@@ -143,7 +143,7 @@ func Respond(c *gin.Context) {
 		Accept bool `json:"accept"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := collab.Respond(uint(novelID), uid, req.Accept); err != nil {
@@ -263,7 +263,7 @@ func Transfer(c *gin.Context) {
 		ToUserID uint `json:"to_user_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil || in.ToUserID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	role := middleware.UserRole(c)

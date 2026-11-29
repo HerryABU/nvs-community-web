@@ -18,7 +18,7 @@ import (
 func ListDanmaku(c *gin.Context) {
 	postID := parseUint(c.Param("id"))
 	if postID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	from, _ := strconv.Atoi(c.DefaultQuery("from", "0"))
@@ -46,7 +46,7 @@ func CreateDanmaku(c *gin.Context) {
 		Color   string `json:"color"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	// 与评论同一套清洗：去 HTML + 敏感词替换，弹幕只能纯文本

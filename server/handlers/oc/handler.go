@@ -53,7 +53,7 @@ func SaveSetting(c *gin.Context) {
 	}
 	var in oc.GroupSetting
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	// 红队模式必须显式授权说明（隔离 + 授权 + 留痕）
@@ -113,7 +113,7 @@ func CreateCharacter(c *gin.Context) {
 	}
 	var in oc.CharacterInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	ch, err := oc.CreateCharacter(uid, in)
@@ -130,7 +130,7 @@ func UpdateCharacter(c *gin.Context) {
 	id := parseUint(c.Param("cid"))
 	var in oc.CharacterInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	ch, err := oc.UpdateCharacter(uid, id, in)
@@ -184,7 +184,7 @@ func CreateBook(c *gin.Context) {
 		Kind                       string `json:"kind"` // normal / solo（散户世界）
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	b, err := oc.CreateWorldBookWithKind(middleware.UserID(c), in.GroupID, in.ProjectID, in.Title, in.Summary, in.Visibility, in.Kind)
@@ -199,7 +199,7 @@ func CreateBook(c *gin.Context) {
 func UpdateBook(c *gin.Context) {
 	var in struct{ Title, Summary, Visibility string }
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	b, err := oc.UpdateWorldBook(middleware.UserID(c), parseUint(c.Param("bid")), in.Title, in.Summary, in.Visibility)
@@ -242,7 +242,7 @@ func SaveEntry(c *gin.Context) {
 		SortOrder      int
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	e, err := oc.SaveEntryFull(middleware.UserID(c), parseUint(c.Param("bid")), in.ID, oc.EntryInput{
@@ -285,7 +285,7 @@ func AddAgent(c *gin.Context) {
 		Strategy    string `json:"strategy"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	a, err := oc.AddAgent(gid, in.CharacterID, in.ModelID, in.TemplateID, in.Strategy)
@@ -305,7 +305,7 @@ func UpdateAgent(c *gin.Context) {
 	}
 	var in map[string]interface{}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := oc.UpdateAgent(gid, parseUint(c.Param("aid")), in); err != nil {
@@ -355,7 +355,7 @@ func CreateFlow(c *gin.Context) {
 		BookID   uint   `json:"book_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	f, err := oc.CreateFlow(gid, uid, in.BookID, in.Title, in.Schedule)
@@ -415,7 +415,7 @@ func SetFlowStatus(c *gin.Context) {
 		Reason string `json:"reason"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := oc.SetFlowStatus(fid, in.Status, in.Reason); err != nil {
@@ -443,7 +443,7 @@ func HumanTurn(c *gin.Context) {
 		Content     string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	// 只能用自己的角色发言
@@ -536,7 +536,7 @@ func Publish(c *gin.Context) {
 		PublishNow      bool   `json:"publish_now"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	res, perr := oc.PublishFlowToNovel(oc.PublishInput{

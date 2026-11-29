@@ -39,7 +39,7 @@ func FormatComponent(c *gin.Context) {
 		ModelID   uint   `json:"model_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	var existing, schema string

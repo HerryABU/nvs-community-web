@@ -46,7 +46,7 @@ func CreateChapter(c *gin.Context) {
 	}
 	var in chapterInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	ch := &authoraim.Chapter{ProjectID: p.ID}
@@ -92,7 +92,7 @@ func UpdateChapter(c *gin.Context) {
 	}
 	var in chapterInput
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 	if in.Title != nil {

@@ -185,7 +185,7 @@ func CreateBranch(c *gin.Context) {
 		FromVer    int    `json:"from_ver"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	v, err := chaptervcs.CreateBranch(novel.AuthorID, novel.ID, chapter, req.Name, req.FromBranch, req.FromVer, middleware.UserID(c))
@@ -209,7 +209,7 @@ func MergeBranch(c *gin.Context) {
 		Message    string `json:"message"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	res, err := chaptervcs.Merge(novel.AuthorID, novel.ID, chapter, req.FromBranch, req.IntoBranch, middleware.UserID(c), req.Message)

@@ -122,7 +122,7 @@ func CheckArchiveSafety(path string) error {
 // CreateGroupFile 落库（调用方已完成存储与安全校验）
 func CreateGroupFile(groupID, uploaderID uint, name string, size int64, mime, sha, storagePath string) (*GroupFile, error) {
 	if groupID == 0 || uploaderID == 0 {
-		return nil, fmt.Errorf("参数错误")
+		return nil, fmt.Errorf("请求有误，请检查后重试")
 	}
 	f := &GroupFile{
 		GroupID: groupID, UploaderID: uploaderID,

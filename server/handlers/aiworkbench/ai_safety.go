@@ -142,7 +142,7 @@ func SaveAiSafetyConfig(c *gin.Context) {
 	}
 	raw, _ := c.GetRawData()
 	if err := aisafety.ApplyPartialJSON(cur, raw); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	req := *cur
@@ -275,7 +275,7 @@ func ClearAiSafetyCooldown(c *gin.Context) {
 	}
 	uid, _ := strconv.ParseUint(c.Param("uid"), 10, 64)
 	if uid == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aisafety.ClearCooldown(uint(uid)); err != nil {
@@ -292,7 +292,7 @@ func ResetAiSafetyProfile(c *gin.Context) {
 	}
 	uid, _ := strconv.ParseUint(c.Param("uid"), 10, 64)
 	if uid == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aisafety.ResetProfile(uint(uid)); err != nil {
@@ -397,7 +397,7 @@ func UnlockChatSession(c *gin.Context) {
 	}
 	sid, _ := strconv.ParseUint(c.Param("sid"), 10, 64)
 	if sid == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := aihub.UnlockAiChatSession(uint(sid)); err != nil {

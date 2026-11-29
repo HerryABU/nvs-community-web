@@ -36,7 +36,7 @@ func AiGenerateCharacter(c *gin.Context) {
 		ExtraRequirements string `json:"extra_requirements"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if strings.TrimSpace(in.Concept) == "" {
@@ -81,7 +81,7 @@ func AiFillCharacter(c *gin.Context) {
 		AnthroType        string `json:"anthro_type"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	ch, err := oc.FillOCCharacter(uid, cid, oc.OcFillSeed{
@@ -118,7 +118,7 @@ func AiGenerateBook(c *gin.Context) {
 		GroupID           uint   `json:"group_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if strings.TrimSpace(in.Concept) == "" {
@@ -162,7 +162,7 @@ func AiQuickCreate(c *gin.Context) {
 		GroupID           uint   `json:"group_id"`
 	}
 	if err := c.ShouldBindJSON(&in); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	res, err := oc.QuickCreate(uid, in.GroupID, oc.OcQuickSeed{

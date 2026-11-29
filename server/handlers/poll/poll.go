@@ -35,7 +35,7 @@ func Create(c *gin.Context) {
 		Options     []string `json:"options" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if !allowedKinds[req.TargetKind] {
@@ -89,7 +89,7 @@ func ListByTarget(c *gin.Context) {
 	kind := c.Query("target_kind")
 	targetID, _ := strconv.ParseUint(c.Query("target_id"), 10, 64)
 	if kind == "" || targetID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	var polls []models.Poll

@@ -417,7 +417,7 @@ func UpdateHTML(c *gin.Context) {
 		BlogID         *uint   `json:"blog_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 

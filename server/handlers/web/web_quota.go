@@ -94,7 +94,7 @@ func SetHTMLPublic(c *gin.Context) {
 		IsPublic bool `json:"is_public"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
@@ -142,7 +142,7 @@ func SetFramePublic(c *gin.Context) {
 		IsPublic bool `json:"is_public"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
@@ -270,7 +270,7 @@ func AdminSetWebQuotaConfig(c *gin.Context) {
 		Note        string `json:"note"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 
@@ -303,7 +303,7 @@ func AdminSetWebQuotaConfig(c *gin.Context) {
 		infra.Success(c, gin.H{"message": "全局默认额度已保存（立即生效）"})
 	case "set_user":
 		if req.UserID == 0 {
-			infra.BadRequest(c, "用户 ID 无效")
+			infra.BadRequest(c, "用户编号不正确")
 			return
 		}
 		if req.Quota == nil && req.QuotaSizeMB == nil {
@@ -332,7 +332,7 @@ func AdminSetWebQuotaConfig(c *gin.Context) {
 		infra.Success(c, gin.H{"message": "已保存按人额度（立即生效）"})
 	case "remove_user":
 		if req.UserID == 0 {
-			infra.BadRequest(c, "用户 ID 无效")
+			infra.BadRequest(c, "用户编号不正确")
 			return
 		}
 		if err := quotam.DeleteUserWebQuotaOverride(req.UserID); err != nil {

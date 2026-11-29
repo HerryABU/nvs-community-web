@@ -51,7 +51,7 @@ func SendMessage(c *gin.Context) {
 		Content    string `json:"content"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if req.ReceiverID == 0 {
@@ -134,7 +134,7 @@ func RecallMessage(c *gin.Context) {
 		ID uint `json:"id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.ID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	msg, err := social.GetMessageByID(req.ID)
@@ -174,7 +174,7 @@ func DeleteConversation(c *gin.Context) {
 		PeerID uint `json:"peer_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.PeerID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := social.DeleteConversationBetween(userID, req.PeerID); err != nil {
@@ -210,7 +210,7 @@ func ListMessages(c *gin.Context) {
 	}
 	peerID, err := strconv.ParseUint(c.Param("userId"), 10, 64)
 	if err != nil || peerID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
@@ -247,7 +247,7 @@ func MarkMessageRead(c *gin.Context) {
 		PeerID uint `json:"peer_id"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.PeerID == 0 {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if _, err := social.MarkReadBetween(userID, req.PeerID); err != nil {
@@ -299,7 +299,7 @@ func UpdateMessageSettings(c *gin.Context) {
 		RequireFollowToMessage *bool `json:"require_follow_to_message"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil || req.RequireFollowToMessage == nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 	if err := models.DB.Model(&models.User{}).Where("id = ?", userID).

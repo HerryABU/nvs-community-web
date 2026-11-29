@@ -21,7 +21,7 @@ func AllocatePort(c *gin.Context) {
 		ProjectName string `json:"project_name" binding:"required"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: project_name 为必填")
+		infra.BadRequest(c, "请填写项目名称")
 		return
 	}
 
@@ -85,7 +85,7 @@ func ReleasePort(c *gin.Context) {
 		Port        int    `json:"port"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误")
+		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
 

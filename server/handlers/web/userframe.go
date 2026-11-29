@@ -47,7 +47,7 @@ func CreateFrame(c *gin.Context) {
 		Position     *string `json:"position"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
@@ -233,7 +233,7 @@ func UpdateFrame(c *gin.Context) {
 		Position     *string `json:"position"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
-		infra.BadRequest(c, "参数错误: "+err.Error())
+		infra.BadRequestErr(c, err, "提交的内容格式不对，请检查后重试")
 		return
 	}
 
