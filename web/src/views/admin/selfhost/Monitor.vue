@@ -46,30 +46,26 @@
           <el-input v-model="keyword" placeholder="搜索项目名 / 标识 / 作者" clearable size="small" class="mon-search" />
         </div>
       </template>
-      <el-table :data="filtered" v-loading="loading" stripe row-key="project_id">
-        <el-table-column label="项目" min-width="180">
+      <el-table :data="filtered" v-loading="loading" stripe row-key="project_id" size="small">
+        <el-table-column label="项目" min-width="170">
           <template #default="{ row }">
             <div class="mon-name">{{ row.name }}</div>
-            <div class="mon-slug">{{ row.slug }} · {{ row.language }}</div>
+            <div class="mon-slug" :title="`${row.slug} · ${row.language}`">{{ row.slug }} · {{ row.language }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="作者" width="130" prop="owner_name" />
+        <el-table-column label="作者" width="100" prop="owner_name" show-overflow-tooltip />
         <el-table-column label="状态" width="110">
           <template #default="{ row }">
             <el-tag size="small" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="今日上/下行" width="150">
+        <el-table-column label="今日上/下行" width="145">
           <template #default="{ row }">{{ mb(row.today_up) }} / {{ mb(row.today_down) }} MB</template>
         </el-table-column>
-        <el-table-column v-if="!isMobile" label="本月上/下行" width="150">
-          <template #default="{ row }">{{ mb(row.month_up) }} / {{ mb(row.month_down) }} MB</template>
+        <el-table-column label="占用" width="150">
+          <template #default="{ row }">{{ mb(row.storage_bytes) }} MB · {{ row.storage_files }} 个文件</template>
         </el-table-column>
-        <el-table-column label="占用体积" width="120">
-          <template #default="{ row }">{{ mb(row.storage_bytes) }} MB</template>
-        </el-table-column>
-        <el-table-column v-if="!isMobile" label="文件数" width="90" prop="storage_files" />
-        <el-table-column label="限额" width="100">
+        <el-table-column label="限额" width="122">
           <template #default="{ row }">
             <el-tag v-if="hasLimit(row.limit)" size="small" :type="row.limit.enforce_mode === 'block' ? 'danger' : 'warning'">
               {{ row.limit.enforce_mode === 'block' ? '拦截' : row.limit.enforce_mode === 'off' ? '已关闭' : '仅提醒' }}
@@ -186,10 +182,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { ElMessage } from 'element-plus';
-import { useIsMobile } from '@/utils/mobile';
 import { selfhostApi, type ProjectHealth, type ProjectLimit, type HealthSummary } from '@/api/selfhost';
 
-const isMobile = useIsMobile();
 const loading = ref(false);
 const refreshing = ref(false);
 const saving = ref(false);
@@ -332,6 +326,9 @@ onMounted(load);
 
 <style scoped>
 .mon-wrap { padding: 16px; }
+/* Element Plus 表格单元格默认 word-break:break-all + 换行，中文会被从字中间折断，
+   导致状态标签和操作按钮竖排。这里统一按不换行处理，列宽已固定故不会溢出。 */
+.mon-wrap :deep(.el-table .cell) { white-space: nowrap; word-break: normal; }
 .mon-card { margin-bottom: 16px; }
 .mon-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mon-title { font-size: 18px; font-weight: 700; }
@@ -341,7 +338,7 @@ onMounted(load);
 .mon-stats { margin-bottom: 4px; }
 .mon-search { max-width: 240px; }
 .mon-name { font-weight: 600; }
-.mon-slug { font-size: 12px; color: var(--el-text-color-secondary); margin-top: 2px; }
+.mon-slug { font-size: 12px; color: var(--el-text-color-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mon-muted { color: var(--el-text-color-placeholder); font-size: 12px; }
 .mon-detail-head { display: flex; align-items: center; gap: 10px; }
 .mon-items { margin: 16px 0; display: flex; flex-direction: column; gap: 8px; }
