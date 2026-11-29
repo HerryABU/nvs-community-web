@@ -128,6 +128,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useViewTracker } from '@/composables/useViewTracker';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { feedApi, type FeedPost, type FeedComment } from '@/api/feed';
@@ -152,6 +153,12 @@ const router = useRouter();
 const auth = useAuthStore();
 
 const post = ref<FeedPost | null>(null);
+
+// 足迹埋点：取路由上的 id（post 还没加载完时也能记录）
+useViewTracker(() => {
+  const id = Number(route.params.id);
+  return id ? { kind: 'feed', targetId: id } : null;
+});
 const polls = ref<any[]>([]);
 const pollEditorVisible = ref(false);
 async function loadPolls() {

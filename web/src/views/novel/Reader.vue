@@ -354,6 +354,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useAiMark } from '@/composables/useAiMark';
+import { useViewTracker } from '@/composables/useViewTracker';
 import { useRoute, useRouter } from 'vue-router';
 import { novelApi, chapterApi, type Chapter } from '@/api/novel';
 import { bookshelfApi } from '@/api/novel/bookshelf';
@@ -402,6 +403,19 @@ const novelAuthorId = ref(0);
 const novelWallEnabled = ref(true);
 const novelWallWarning = ref('');
 const totalChapters = ref(0);
+
+// 足迹埋点：小说按「读到第几章」记录，进度按章节占比算。
+// 翻章时先结算上一章的停留时长，再开始记新的一章，否则时长会全算到最后一章头上。
+const { begin: trackBegin, flush: trackFlush } = useViewTracker(() => ({
+  kind: 'novel',
+  targetId: novelId.value,
+  chapter: chapterNum.value,
+  progress: totalChapters.value > 0 ? Math.round((chapterNum.value * 100) / totalChapters.value) : 0,
+}));
+watch(chapterNum, () => {
+  trackFlush();
+  trackBegin();
+});
 
 // 章节目录抽屉
 const showToc = ref(false);

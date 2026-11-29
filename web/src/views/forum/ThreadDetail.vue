@@ -97,6 +97,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import { useViewTracker } from '@/composables/useViewTracker';
 import { useRoute, useRouter } from 'vue-router';
 import { novelApi, forumApi } from '@/api/novel';
 import { useAuthStore } from '@/stores/auth';
@@ -116,6 +117,12 @@ const router = useRouter();
 const authStore = useAuthStore();
 const loading = ref(false);
 const thread = ref<any>(null);
+
+// 足迹埋点：帖子读了多久也算社区活跃的一部分
+useViewTracker(() => {
+  const id = Number(route.params.id);
+  return id ? { kind: 'thread', targetId: id } : null;
+});
 const polls = ref<any[]>([]);
 const pollEditorVisible = ref(false);
 const canStartPoll = computed(() => !!authStore.isLoggedIn && !!thread.value && authStore.user?.id === thread.value.user_id);

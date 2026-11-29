@@ -177,6 +177,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, onBeforeUnmount } from 'vue';
+import { useViewTracker } from '@/composables/useViewTracker';
 import { useAiMark } from '@/composables/useAiMark';
 import { useRoute, useRouter } from 'vue-router';
 import { blogApi } from '@/api/social';
@@ -221,6 +222,9 @@ function closePermDeny() {
 }
 // 权限拒绝时 blog 已被清空，内容 ID 需独立保留给付费解锁使用
 const contentId = Number(route.params.blogId || route.params.id);
+
+// 足迹埋点：进页面记一次浏览，离开时上报停留时长（登录用户才发请求）
+useViewTracker(() => (contentId ? { kind: 'blog', targetId: contentId } : null));
 // #67 购买成功后整页刷新，后端会按「已购」放行
 function onPurchased() {
   window.location.reload();
