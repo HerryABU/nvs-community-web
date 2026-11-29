@@ -76,73 +76,123 @@
       </template>
     </el-dialog>
 
-    <!-- 标题区 -->
+    <!-- 标题区：仿 CSDN——编辑区只留标题与正文，其余设置全部收进右侧「发布设置」 -->
     <div class="be-header">
-      <el-input v-model="blogTitle" placeholder="博客标题" size="large" class="be-title-input" />
-      <div class="be-header-row">
-        <el-input v-model="blogSummary" placeholder="摘要（选填）" size="small" class="be-summary-input" />
-        <el-select
-          v-model="blogTags"
-          multiple
-          filterable
-          allow-create
-          default-first-option
-          placeholder="标签 # 输入回车创建"
-          size="small"
-          class="be-tags-select"
-        />
-        <el-select
-          v-model="blogTopics"
-          multiple
-          filterable
-          allow-create
-          default-first-option
-          placeholder="话题 # 选择或输入创建"
-          size="small"
-          class="be-topics-select"
-        />
-        <el-select
-          v-model="blogCategoryId"
-          placeholder="选择分类（我的专栏）"
-          size="small"
-          clearable
-          class="be-cat-select"
-        >
-          <el-option v-for="c in myCatOptions" :key="c.id" :label="c.label" :value="c.id" />
-        </el-select>
+      <el-input v-model="blogTitle" placeholder="请输入文章标题" size="large" class="be-title-input" />
+      <div class="be-header-actions">
+        <el-button :icon="Setting" @click="metaDrawer = true">
+          发布设置
+          <span v-if="metaCount > 0" class="be-meta-count">{{ metaCount }}</span>
+        </el-button>
         <div class="be-media-btns">
           <el-button size="small" @click="openMedia('video')">🎬 视频</el-button>
           <el-button size="small" @click="openMedia('audio')">🎵 音频</el-button>
         </div>
-        <div class="be-pinned">
-          <el-switch v-model="blogPinned" size="small" />
-          <span class="be-pinned-label">置顶</span>
-        </div>
       </div>
+      <div v-if="metaSummary" class="be-meta-summary">{{ metaSummary }}</div>
     </div>
 
-    <!-- #65 作品级阅读权限（可选等级由站长在后台配置） -->
-    <div class="be-perm-row">
-      <span class="be-perm-label">阅读权限</span>
-      <ReadPermissionPicker v-model="readPermission" v-model:price="paidPrice" :disabled="saving" />
-    </div>
-    <!-- 评论区开关：作者可关闭本文评论区 -->
-    <div class="be-perm-row">
-      <span class="be-perm-label">评论区</span>
-      <el-switch v-model="blogCommentsEnabled" size="small" />
-      <span class="be-pinned-label">{{ blogCommentsEnabled ? '开启 - 读者可评论' : '已关闭 - 读者无法评论' }}</span>
-    </div>
-    <!-- 封面图（头图） -->
-    <div class="be-perm-row">
-      <span class="be-perm-label">封面图</span>
-      <div class="be-cover">
-        <img v-if="blogCover" :src="blogCover" class="be-cover-img" alt="封面预览" />
-        <el-upload class="be-cover-upload" :show-file-list="false" :before-upload="beforeUploadCover" accept="image/*">
-          <el-button size="small">{{ blogCover ? '更换封面' : '上传封面' }}</el-button>
-        </el-upload>
-        <el-button v-if="blogCover" size="small" text type="danger" @click="blogCover = ''">移除</el-button>
+    <!-- 发布设置抽屉：摘要 / 标签 / 话题 / 分类 / 置顶 / 阅读权限 / 评论区 / 封面 / 投票 -->
+    <el-drawer v-model="metaDrawer" title="发布设置" size="440px" class="be-meta-drawer" append-to-body>
+      <div class="be-meta">
+        <div class="be-meta-field">
+          <div class="be-meta-label">摘要<span class="be-meta-sub">选填。会出现在列表卡片与分享预览里</span></div>
+          <el-input
+            v-model="blogSummary"
+            type="textarea"
+            :rows="3"
+            maxlength="200"
+            show-word-limit
+            placeholder="一句话说清这篇文章讲什么"
+          />
+        </div>
+
+        <div class="be-meta-field">
+          <div class="be-meta-label">标签<span class="be-meta-sub">帮读者按兴趣找到这篇文章</span></div>
+          <el-select
+            v-model="blogTags"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="输入后回车创建"
+            style="width: 100%"
+          />
+        </div>
+
+        <div class="be-meta-field">
+          <div class="be-meta-label">话题<span class="be-meta-sub">参与站内讨论聚合，可多选</span></div>
+          <el-select
+            v-model="blogTopics"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="选择已有话题，或输入新建"
+            style="width: 100%"
+          >
+            <el-option v-for="t in topicOptions" :key="t.name" :label="`# ${t.name}`" :value="t.name" />
+          </el-select>
+        </div>
+
+        <div class="be-meta-field">
+          <div class="be-meta-label">分类<span class="be-meta-sub">归到你自己的专栏下</span></div>
+          <el-select v-model="blogCategoryId" placeholder="不选则未分类" clearable style="width: 100%">
+            <el-option v-for="c in myCatOptions" :key="c.id" :label="c.label" :value="c.id" />
+          </el-select>
+        </div>
+
+        <div class="be-meta-field is-inline">
+          <div>
+            <div class="be-meta-label">置顶</div>
+            <div class="be-meta-sub">置顶后会排在你的专栏最前面</div>
+          </div>
+          <el-switch v-model="blogPinned" />
+        </div>
+
+        <div class="be-meta-field">
+          <div class="be-meta-label">阅读权限<span class="be-meta-sub">决定谁能看全文</span></div>
+          <ReadPermissionPicker v-model="readPermission" v-model:price="paidPrice" :disabled="saving" />
+        </div>
+
+        <div class="be-meta-field is-inline">
+          <div>
+            <div class="be-meta-label">评论区</div>
+            <div class="be-meta-sub">{{ blogCommentsEnabled ? '读者可以在文末留言' : '文末留言已关闭' }}</div>
+          </div>
+          <el-switch v-model="blogCommentsEnabled" />
+        </div>
+
+        <div class="be-meta-field">
+          <div class="be-meta-label">封面图<span class="be-meta-sub">不传则用正文首图</span></div>
+          <div class="be-cover">
+            <img v-if="blogCover" :src="blogCover" class="be-cover-img" alt="封面预览" />
+            <el-upload class="be-cover-upload" :show-file-list="false" :before-upload="beforeUploadCover" accept="image/*">
+              <el-button size="small">{{ blogCover ? '更换封面' : '上传封面' }}</el-button>
+            </el-upload>
+            <el-button v-if="blogCover" size="small" text type="danger" @click="blogCover = ''">移除</el-button>
+          </div>
+        </div>
+
+        <div class="be-meta-field">
+          <div class="be-meta-label">议题投票<span class="be-meta-sub">让读者就文中的问题表态</span></div>
+          <div v-if="editingId">
+            <el-button size="small" @click="pollDrawer = true">🗳️ {{ pollCount > 0 ? `已有 ${pollCount} 个投票，继续添加` : '发起一个投票' }}</el-button>
+            <div class="be-meta-sub" style="margin-top: 6px">发布后读者可在文末投票，你可随时终止</div>
+          </div>
+          <div v-else class="be-meta-sub">
+            投票需要挂在这篇文章上，请先点右上角「保存」存一次草稿，再回到这里发起。
+          </div>
+          <PollEditor
+            v-if="editingId"
+            v-model="pollDrawer"
+            target-kind="blog"
+            :target-id="editingId"
+            @created="onPollCreated"
+          />
+        </div>
       </div>
-    </div>
+    </el-drawer>
 
     <!-- 插入视频/音频弹窗（上传或粘贴 URL，仿 CSDN） -->
     <el-dialog v-model="mediaDialog" :title="mediaType === 'video' ? '🎬 插入视频' : '🎵 插入音频'" width="480px">
@@ -181,13 +231,15 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { blogApi, uploadApi } from '@/api/social';
 import { ElMessage } from 'element-plus';
-import { ArrowLeft, MagicStick, UploadFilled, Link } from '@element-plus/icons-vue';
+import { ArrowLeft, MagicStick, UploadFilled, Link, Setting } from '@element-plus/icons-vue';
 import RichTextEditor from '@/components/editor/RichTextEditor.vue';
 import ContentRefPicker from '@/components/frame/ContentRefPicker.vue';
 // engineConfig 已内置 physicsKatex（含 mhchem + physics 物理宏包）
 import { renderMarkdown, editorEngineConfig } from '@/markdown/renderer';
 import AiWriteLayer from '@/components/ai/floating/AiWriteLayer.vue';
 import ReadPermissionPicker from '@/components/readperm/ReadPermissionPicker.vue';
+import PollEditor from '@/components/poll/PollEditor.vue';
+import { pollApi } from '@/api/poll';
 import { beginStream, writeStreamChunk, endStream, insertAtCursor, readEditorSelection, type StreamSession, type StreamTarget } from '@/utils/editorStream';
 import { guardLeak } from '@/composables/useLeakGuard';
 import { htmlToMarkdown } from '@/utils/turndown';
@@ -252,6 +304,60 @@ const richTextContent = ref('');
 const editorMode = ref<'md' | 'richtext'>('md');
 const saving = ref(false);
 const lastSaved = ref('');
+
+// ====== 发布设置抽屉（摘要/标签/话题/分类/置顶/权限/评论/封面/投票）======
+const metaDrawer = ref(false);
+const pollDrawer = ref(false);
+const pollCount = ref(0);
+
+// metaCount 只统计「真正填了东西」的项，用来在按钮上提示「还有几项设置」。
+// 注意不要把摘要的空串算进去，否则新文章一打开就显示角标，反而误导。
+const metaCount = computed(() => {
+  let n = 0;
+  if (blogSummary.value.trim()) n++;
+  if (blogTags.value.length) n++;
+  if (blogTopics.value.length) n++;
+  if (blogCategoryId.value) n++;
+  if (blogPinned.value) n++;
+  if (readPermission.value && readPermission.value !== 'public') n++;
+  if (!blogCommentsEnabled.value) n++;
+  if (blogCover.value) n++;
+  if (pollCount.value > 0) n++;
+  return n;
+});
+
+// metaSummary 是标题下面那行一眼可见的摘要：有摘要显示摘要，没有就提示去哪儿设。
+const metaSummary = computed(() => {
+  const parts: string[] = [];
+  if (blogSummary.value.trim()) parts.push(blogSummary.value.trim());
+  if (blogTags.value.length) parts.push(blogTags.value.map((t) => `#${t}`).join(' '));
+  if (blogCategoryId.value) {
+    const c = myCatOptions.value.find((x) => x.id === blogCategoryId.value);
+    if (c) parts.push(`分类：${c.label}`);
+  }
+  if (blogPinned.value) parts.push('置顶');
+  if (readPermission.value && readPermission.value !== 'public') parts.push('限权限阅读');
+  if (!blogCommentsEnabled.value) parts.push('评论已关');
+  return parts.join(' · ');
+});
+
+function onPollCreated() {
+  pollCount.value++;
+  ElMessage.success('投票已发起，读者可在文末投票');
+}
+
+async function loadPollCount() {
+  if (!editingId.value) {
+    pollCount.value = 0;
+    return;
+  }
+  try {
+    const r = await pollApi.list('blog', editingId.value);
+    pollCount.value = (r.data?.data || []).length;
+  } catch {
+    pollCount.value = 0;
+  }
+}
 
 // 我的分类平铺选项（带缩进/待审核标注）
 const myCatOptions = computed(() =>
@@ -538,7 +644,7 @@ function onKeyDown(e: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('keydown', onKeyDown);
   loadCategories();
-  loadBlog();
+  loadBlog().then(() => loadPollCount());
   if (editorMode.value === 'md') nextTick(() => initCherryEditor());
 });
 
@@ -574,6 +680,65 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 .be-title-input { --el-input-focus-border-color: var(--primary-color); }
+
+/* 标题行右侧：发布设置 + 媒体插入 */
+.be-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.be-meta-count {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--primary-color);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+/* 标题下方一眼可见的信息条（摘要 / 标签 / 分类 / 置顶…） */
+.be-meta-summary {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 发布设置抽屉内部 */
+.be-meta { display: flex; flex-direction: column; gap: 20px; }
+.be-meta-field { display: flex; flex-direction: column; gap: 8px; }
+.be-meta-field.is-inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.be-meta-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+.be-meta-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+/* 抽屉挂到 body 上：窄屏改成整宽，避免右侧只露一条缝 */
+@media (max-width: 767px) {
+  :global(.be-meta-drawer) { width: 92% !important; }
+}
 .be-header-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
 .be-summary-input { flex: 1; min-width: 200px; }
 .be-tags-select { width: 200px; flex-shrink: 0; }

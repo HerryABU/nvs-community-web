@@ -6,7 +6,7 @@
         <p class="forum-desc">{{ forum.description }}</p>
         <div class="forum-actions">
           <el-button v-if="isModerator" size="small" @click="openMuteManage">禁言管理</el-button>
-          <el-button type="primary" @click="showNewThread = true" v-if="authStore.isLoggedIn && !locked">
+          <el-button type="primary" @click="openComposer" v-if="authStore.isLoggedIn && !locked">
             发布新帖
           </el-button>
           <router-link v-else-if="!authStore.loading && !locked" to="/login" class="login-link">登录后即可发帖</router-link>
@@ -95,21 +95,6 @@
         @cancel="zoneGuardVisible = false"
       />
 
-      <!-- 发帖表单 -->
-      <el-dialog v-model="showNewThread" title="发布新帖" width="600px" destroy-on-close>
-        <el-form label-width="60px">
-          <el-form-item label="标题" required>
-            <el-input v-model="newTitle" placeholder="请输入标题" maxlength="100" />
-          </el-form-item>
-          <el-form-item label="内容" required>
-            <el-input v-model="newContent" type="textarea" :rows="6" placeholder="请输入内容，支持 **粗体** *斜体* `代码` 等 Markdown 语法" maxlength="10000" show-word-limit />
-          </el-form-item>
-        </el-form>
-        <template #footer>
-          <el-button @click="showNewThread = false">取消</el-button>
-          <el-button type="primary" :loading="posting" @click="submitThread">发布</el-button>
-        </template>
-      </el-dialog>
 
       <!-- 子论坛 -->
       <div v-if="subForums && subForums.length > 0" class="sub-forums">
@@ -143,12 +128,56 @@
         </div>
         <el-empty v-if="threads.length === 0" description="暂无帖子" />
       </div>
+
+      <!-- 发帖区：贴吧式底部编辑器。
+           不再用弹窗——写帖时还能看到上面的楼层，标题和正文也能一次看全。 -->
+      <div v-if="showNewThread" id="thread-composer" class="tb-composer">
+        <div class="tb-composer-head">
+          <span class="tb-composer-title">发表新主题</span>
+          <span class="tb-composer-tip">在「{{ forum.name }}」发帖，请遵守版规</span>
+          <el-button text size="small" class="tb-collapse" @click="showNewThread = false">收起</el-button>
+        </div>
+        <el-input
+          v-model="newTitle"
+          class="tb-title-input"
+          size="large"
+          maxlength="100"
+          show-word-limit
+          placeholder="标题：一句话说清你想聊什么"
+        />
+        <el-input
+          v-model="newContent"
+          class="tb-content-input"
+          type="textarea"
+          :rows="7"
+          resize="vertical"
+          maxlength="10000"
+          show-word-limit
+          placeholder="正文…支持 Markdown：**粗体** *斜体* `代码`"
+          @keydown.ctrl.enter.prevent="submitThread"
+          @keydown.meta.enter.prevent="submitThread"
+        />
+        <div class="tb-composer-foot">
+          <span class="tb-hint">Ctrl + Enter 快速发布</span>
+          <div class="tb-actions">
+            <el-button @click="showNewThread = false">取消</el-button>
+            <el-button
+              type="primary"
+              :loading="posting"
+              :disabled="!newTitle.trim() || !newContent.trim()"
+              @click="submitThread"
+            >
+              发布
+            </el-button>
+          </div>
+        </div>
+      </div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { novelApi, forumApi } from '@/api/novel';
 import { useAuthStore } from '@/stores/auth';
@@ -353,6 +382,14 @@ async function submitThread() {
   }
 }
 
+// 发帖区在列表底部：点顶部按钮时展开并滚过去，避免用户以为「没反应」
+function openComposer() {
+  showNewThread.value = true;
+  nextTick(() => {
+    document.getElementById('thread-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
 onMounted(load);
 </script>
 
@@ -486,7 +523,65 @@ onMounted(load);
   }
 }
 
-.fed-badge, .bl-fed-badge, .th-fed-badge { display:inline-block; margin:0 6px 4px 0; padding:1px 8px; border-radius:999px; background:rgba(99,102,241,.12); color:var(--primary-color,#6366f1); font-size:.72rem; }
+.fed-badge, .bl-fed-badge, .th-fed-badge { display:inline-block; margin:0 6px 4px 0; padding:1px 8px; border-radius:999px; background:rgba(99,102,241,.12); color:var(--primary-color,#6366f1); font-size:.72rem; }
+
+/* ===== 贴吧式发帖区 ===== */
+.tb-composer {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: var(--shadow-sm, none);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tb-composer-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tb-composer-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-color);
+}
+.tb-composer-tip {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.tb-collapse { margin-left: auto; }
+.tb-title-input :deep(.el-input__inner) {
+  font-size: 16px;
+  font-weight: 600;
+}
+.tb-content-input :deep(.el-textarea__inner) {
+  font-size: 14px;
+  line-height: 1.8;
+  padding: 12px;
+}
+.tb-composer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tb-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.tb-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 767px) {
+  .tb-composer { padding: 12px; }
+  .tb-composer-foot { flex-direction: column; align-items: stretch; }
+  .tb-actions { justify-content: flex-end; }
+}
 </style>
 
 <style>
