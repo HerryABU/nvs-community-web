@@ -9,6 +9,7 @@ package selfhost
 
 import (
 	"log"
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,6 +53,7 @@ func manager() *proxycore.Manager {
 func InitManager() {
 	ReloadIsoServices()
 	InvalidateRoutes()
+	StartQuotaWatcher()
 }
 
 func InvalidateRoutes() {
@@ -135,6 +137,13 @@ func Matchable(path, host string) bool {
 func Handler(c *gin.Context) {
 	if IsoEngine().Matches(c.Request.URL.Path) {
 		IsoEngine().ServeHTTP(c.Writer, c.Request)
+		return
+	}
+	// 流量限额：仅对「站长显式设为 block 且已超额」的项目前缀拒绝转发。
+	if reason, blocked := QuotaBlockedByPath(c.Request.URL.Path); blocked {
+		c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
+			"code": 429, "message": reason, "data": nil,
+		})
 		return
 	}
 	manager().Handle(c)

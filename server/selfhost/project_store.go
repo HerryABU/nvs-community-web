@@ -226,9 +226,15 @@ func DeleteProject(userID, id uint, isAdminUser bool) error {
 	if err := models.DB.Delete(&Project{}, id).Error; err != nil {
 		return err
 	}
-	dir := filepath.Join(config.SelfHostDir, strconv.FormatUint(uint64(userID), 10), strconv.FormatUint(uint64(id), 10))
+	// 落盘目录按「项目所有者」拼，不能用操作者 userID：管理员删他人项目时
+	// 用操作者 ID 会指向不存在的目录，导致真实文件永久残留在磁盘上。
+	dir := filepath.Join(config.SelfHostDir, strconv.FormatUint(uint64(p.UserID), 10), strconv.FormatUint(uint64(id), 10))
 	_ = os.RemoveAll(dir)
+	// 顺带清掉该项目的限额配置与文件授权，避免残留孤儿行。
+	models.DB.Where("project_id = ?", id).Delete(&ProjectLimit{})
+	models.DB.Where("project_id = ?", id).Delete(&FileGrant{})
 	InvalidateRoutes()
+	refreshQuotaState()
 	return nil
 }
 

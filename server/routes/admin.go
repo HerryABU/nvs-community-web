@@ -604,6 +604,11 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.DELETE("/selfhost/iso-services/:id", selfhosthandler.AdminDeleteIsoService)
 		adminGrp.GET("/selfhost/isolation", selfhosthandler.AdminIsolation)
 		adminGrp.GET("/selfhost/usage", selfhosthandler.AdminUsage)
+		adminGrp.GET("/selfhost/monitor", selfhosthandler.AdminMonitor)
+		// 注意：不能写 /selfhost/monitor/refresh —— 与同级通配 /selfhost/monitor/:id 冲突会导致注册 panic。
+		adminGrp.POST("/selfhost/monitor-refresh", selfhosthandler.AdminRefreshMonitor)
+		adminGrp.GET("/selfhost/monitor/:id", selfhosthandler.AdminProjectHealth)
+		adminGrp.PUT("/selfhost/limits", selfhosthandler.AdminSaveLimit)
 		adminGrp.GET("/selfhost/port-maps", selfhosthandler.AdminListPortMaps)
 		adminGrp.POST("/selfhost/port-maps", selfhosthandler.AdminSavePortMap)
 		adminGrp.PUT("/selfhost/port-maps/:id/toggle", selfhosthandler.AdminTogglePortMap)

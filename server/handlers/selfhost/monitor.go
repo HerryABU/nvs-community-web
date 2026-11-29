@@ -1,0 +1,54 @@
+package selfhosthandler
+
+// 自托管「管理员可见」的资源体检接口：流量限额 + 应用数据 + 应用权限。
+
+import (
+	"github.com/gin-gonic/gin"
+	"nvs-server/selfhost"
+	"nvs-server/utils/infra"
+)
+
+// GET /api/admin/selfhost/monitor  全站体检（含汇总）
+func AdminMonitor(c *gin.Context) {
+	list, err := selfhost.ListProjectHealth()
+	if err != nil {
+		infra.InternalError(c, "体检数据读取失败")
+		return
+	}
+	infra.Success(c, gin.H{
+		"items":   list,
+		"summary": selfhost.SummarizeHealth(list),
+	})
+}
+
+// GET /api/admin/selfhost/monitor/:id  单项目体检
+func AdminProjectHealth(c *gin.Context) {
+	h, err := selfhost.GetProjectHealth(parseUint(c.Param("id")))
+	if err != nil {
+		infra.NotFound(c, "项目不存在")
+		return
+	}
+	infra.Success(c, gin.H{"health": h})
+}
+
+// PUT /api/admin/selfhost/limits  保存限额
+func AdminSaveLimit(c *gin.Context) {
+	var in selfhost.ProjectLimit
+	if err := c.ShouldBindJSON(&in); err != nil {
+		infra.BadRequest(c, "参数不合法")
+		return
+	}
+	l, err := selfhost.SaveLimit(in)
+	if err != nil {
+		infra.BadRequest(c, err.Error())
+		return
+	}
+	infra.Success(c, gin.H{"limit": l})
+}
+
+// POST /api/admin/selfhost/monitor/refresh  立即重算限额拦截快照
+func AdminRefreshMonitor(c *gin.Context) {
+	selfhost.StartQuotaWatcher()
+	selfhost.RefreshQuotaNow()
+	infra.SuccessMessage(c, "已重新检测", nil)
+}

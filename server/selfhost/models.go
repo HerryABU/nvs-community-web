@@ -199,5 +199,8 @@ func Migrate(db *gorm.DB) error {
 	if err := MigrateRuntimeRequests(db); err != nil {
 		return err
 	}
+	if err := MigrateMonitor(db); err != nil {
+		return err
+	}
 	return MigrateIsoServices(db)
 }
