@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { themeApi, type ThemeJSMode, type ThemeSettings } from '@/api/home/theme';
+import { themeApi, type SkinName, type ThemeJSMode, type ThemeSettings } from '@/api/home/theme';
 import api from '@/api';
 import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
@@ -70,6 +70,36 @@ export const useThemeStore = defineStore('theme', () => {
   // 结构化主题设置（可视化控件生成，与原始 CSS 互补）：背景 / 毛玻璃 / 按钮 / 看板娘
   const siteSettings = ref<ThemeSettings>(defaultThemeSettings());
 
+  // ===== 界面风格（Vista Aero / 经典 / 毛玻璃）=====
+  // 与明暗模式正交：风格管「质感」，明暗管「黑白」。用户显式选择后优先于
+  // 站长设定的站点默认风格（siteSettings.skin），未选择则跟随站点。
+  const skin = ref<SkinName>(normalizeSkin(localStorage.getItem('nvs-skin')) || 'vista');
+  const skinChosen = ref(!!localStorage.getItem('nvs-skin'));
+
+  const applySkin = (name: SkinName) => {
+    document.documentElement.setAttribute('data-skin', name);
+  };
+
+  /** 切换界面风格。persist=false 用于「跟随站点默认」的场景（不写本地存储）。 */
+  const setSkin = (name: SkinName, persist = true) => {
+    skin.value = normalizeSkin(name) || 'vista';
+    if (persist) {
+      localStorage.setItem('nvs-skin', skin.value);
+      skinChosen.value = true;
+    }
+    applySkin(skin.value);
+  };
+
+  /** 恢复为「跟随站点默认」：清掉本地选择后回落到站长设定的风格。 */
+  const followSiteSkin = () => {
+    localStorage.removeItem('nvs-skin');
+    skinChosen.value = false;
+    setSkin(normalizeSkin(siteSettings.value.skin) || 'vista', false);
+  };
+
+  // 初始化时立即应用（首屏前生效，避免切换闪烁）
+  applySkin(skin.value);
+
   // 生效 CSS：个人主题优先；两者均挂载时 my 后写入即覆盖 site
   const effectiveCss = computed(() => (myCss.value.trim() ? myCss.value : siteCss.value));
 
@@ -103,6 +133,10 @@ export const useThemeStore = defineStore('theme', () => {
     }
     // 先安装 alist 兼容全局对象，再注入用户 JS（主题可立即监听 bus 事件）
     installNvsGlobal();
+    // 用户没有显式挑过风格时，跟随站长设定的站点默认风格
+    if (!skinChosen.value) {
+      setSkin(normalizeSkin(siteSettings.value.skin) || 'vista', false);
+    }
     applyCustomTheme();
     // F12a 拉取全站 opt-in iframe 启用状态（访客可读）
     loadGlobalIframe();
@@ -153,6 +187,7 @@ export const useThemeStore = defineStore('theme', () => {
 
   return {
     isDark, toggle, applyTheme,
+    skin, skinChosen, setSkin, followSiteSkin,
     siteCss, myCss, effectiveCss, loadTheme, applyCustomTheme, resetMyTheme,
     globalIframe, loadGlobalIframe, loadAuthorTheme, clearAuthorTheme,
     siteJs, myJs, siteJsMode, siteJsDelay, myJsMode, myJsDelay,
@@ -161,8 +196,14 @@ export const useThemeStore = defineStore('theme', () => {
 });
 
 // ===== 结构化主题设置（可视化控件 → 生成结构化 CSS，对齐 alist 的可视化美化能力）=====
+// normalizeSkin 把任意输入收敛到三种合法风格；非法/缺省返回空串，由调用方兜底。
+export function normalizeSkin(v: unknown): SkinName | '' {
+  return v === 'vista' || v === 'classic' || v === 'glass' ? v : '';
+}
+
 function defaultThemeSettings(): ThemeSettings {
   return {
+    skin: 'vista',
     background: { type: 'color', value: '' },
     glass: { enabled: true, blur: 20, opacity: 0.6, tint: '#ffffff' },
     button: { radius: 12, primary: '' },
@@ -179,6 +220,7 @@ function parseSettings(raw?: string): ThemeSettings {
   try {
     const p = JSON.parse(raw);
     return {
+      skin: normalizeSkin(p.skin) || def.skin,
       background: { ...def.background, ...(p.background || {}) },
       glass: { ...def.glass, ...(p.glass || {}) },
       button: { ...def.button, ...(p.button || {}) },

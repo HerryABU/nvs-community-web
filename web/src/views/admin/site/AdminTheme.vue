@@ -19,6 +19,17 @@
         看板娘兼容任意外部脚本（如 alist/live2d）。
       </el-alert>
       <el-form label-width="120px" class="theme-form">
+        <el-form-item label="界面风格">
+          <el-radio-group v-model="settings.skin">
+            <el-radio-button value="vista">Vista Aero</el-radio-button>
+            <el-radio-button value="classic">经典</el-radio-button>
+            <el-radio-button value="glass">毛玻璃</el-radio-button>
+          </el-radio-group>
+          <div class="mode-hint">
+            Vista Aero：圆角 + 柔和阴影（现有外观）；经典：直角 + 传统灰蓝配色 + 实线边框；毛玻璃：半透明模糊表面 + 大圆角。
+            用户在「个人装扮」里自选过风格时以自己的选择为准。
+          </div>
+        </el-form-item>
         <el-form-item label="配色预设">
           <div class="preset-row">
             <button
@@ -223,6 +234,7 @@ const themeStore = useThemeStore();
 // 结构化主题设置（可视化控件绑定对象）
 function defaultSettings(): ThemeSettings {
   return {
+    skin: 'vista',
     background: { type: 'color', value: '' },
     glass: { enabled: true, blur: 20, opacity: 0.6, tint: '#ffffff' },
     button: { radius: 12, primary: '' },
@@ -237,6 +249,7 @@ function parseSettings(raw?: string): ThemeSettings {
   try {
     const p = JSON.parse(raw);
     return {
+      skin: p.skin === 'classic' || p.skin === 'glass' ? p.skin : 'vista',
       background: { ...def.background, ...(p.background || {}) },
       glass: { ...def.glass, ...(p.glass || {}) },
       button: { ...def.button, ...(p.button || {}) },
@@ -277,6 +290,7 @@ function serializeSettings(): string {
   const s = settings.value;
   const clean = (v: any) => (v == null ? '' : String(v));
   return JSON.stringify({
+    skin: s.skin || 'vista',
     background: { type: s.background.type, value: clean(s.background.value) },
     glass: { enabled: !!s.glass.enabled, blur: Number(s.glass.blur) || 0, opacity: Number(s.glass.opacity) || 0, tint: clean(s.glass.tint) },
     button: { radius: Number(s.button.radius) || 0, primary: clean(s.button.primary) },

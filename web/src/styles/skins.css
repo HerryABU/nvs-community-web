@@ -1,0 +1,208 @@
+/* ========== 界面风格（Skin）：Vista Aero / 经典 / 毛玻璃 ==========
+ *
+ * 三套风格只改「质感」——圆角、阴影、表面色、边框，不动任何布局与尺寸，
+ * 因此可以在运行时切换而不引起页面跳动。
+ *
+ * 加载顺序：必须排在 global.css 之后（覆盖其中的 --radius-* 与 --el-* 变量）。
+ * 切换入口：<html data-skin="vista|classic|glass">，由 stores/theme.ts 统一设置。
+ */
+
+/* ------------------------------------------------------------------
+ * 一、Vista Aero（默认）：圆角 + 多层柔和阴影 + 浅灰底
+ * 这就是站点原有外观，这里显式声明一遍，让三种风格在同一处可对比。
+ * ------------------------------------------------------------------ */
+:root[data-skin='vista'] {
+  --skin-surface-blur: none;
+  --skin-surface-alpha: 1;
+}
+
+/* 轻微的半透明顶栏 + 玻璃拟态的窗口感，是 Vista Aero 的标志 */
+:root[data-skin='vista'] .navbar {
+  background: color-mix(in srgb, var(--bg-card) 86%, transparent);
+  backdrop-filter: saturate(150%) blur(12px);
+  -webkit-backdrop-filter: saturate(150%) blur(12px);
+}
+
+/* ------------------------------------------------------------------
+ * 二、经典（Classic）：直角 + 传统灰蓝配色 + 1px 实线边框
+ * 参照 Discuz / 早期门户的视觉：没有阴影，靠边框区分层次。
+ * ------------------------------------------------------------------ */
+:root[data-skin='classic'] {
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-full: 0px;
+
+  --bg-color: #ffffff;
+  --bg-page: #ffffff;
+  --bg-card: #ffffff;
+  --bg-soft: #f4f6f9;
+  --bg-hover: #eaf1fb;
+  --bg-subtle: #f7f9fc;
+
+  --text-color: #1f2733;
+  --text-light: #5a6b80;
+  --text-muted: #8b98a8;
+  --border-color: #c3ccd8;
+
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-hover: none;
+
+  /* Element Plus 由变量驱动，统一收成直角 */
+  --el-border-radius-base: 0px;
+  --el-border-radius-small: 0px;
+  --el-border-radius-round: 0px;
+  --el-bg-color: #ffffff;
+  --el-bg-color-overlay: #ffffff;
+  --el-bg-color-page: #ffffff;
+  --el-border-color-light: #d4dbe5;
+
+  --skin-surface-blur: none;
+}
+
+/* 经典风格：所有卡片用 1px 边框代替阴影，顶栏变实色并加底边线 */
+:root[data-skin='classic'] .navbar {
+  background: #f2f5f9;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid #c3ccd8;
+}
+:root[data-skin='classic'] .el-card,
+:root[data-skin='classic'] .el-dialog,
+:root[data-skin='classic'] .el-drawer,
+:root[data-skin='classic'] .el-message-box,
+:root[data-skin='classic'] .el-table,
+:root[data-skin='classic'] .el-input__wrapper,
+:root[data-skin='classic'] .el-textarea__inner {
+  box-shadow: none !important;
+  border: 1px solid var(--border-color);
+}
+/* 按钮改成方正的「传统按钮」：去掉圆角与浮起阴影，按下有 1px 位移 */
+:root[data-skin='classic'] .el-button {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--el-button-text-color, #333) 22%, transparent);
+}
+:root[data-skin='classic'] .el-button:active {
+  transform: translateY(1px);
+}
+/* 悬停高亮用整行反色，而不是浮起卡片 */
+:root[data-skin='classic'] .el-table__row:hover > td {
+  background: #eaf1fb !important;
+}
+
+/* ------------------------------------------------------------------
+ * 三、毛玻璃（Glass）：半透明表面 + 高斯模糊 + 大圆角
+ * 背景用渐变，否则模糊没有可模糊的内容，看起来只是「白加灰」。
+ * ------------------------------------------------------------------ */
+:root[data-skin='glass'] {
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  --radius-xl: 34px;
+
+  --bg-color: #eef2ff;
+  --bg-page: #eef2ff;
+  --bg-card: rgba(255, 255, 255, 0.62);
+  --bg-soft: rgba(255, 255, 255, 0.45);
+  --bg-hover: rgba(255, 255, 255, 0.8);
+  --bg-subtle: rgba(255, 255, 255, 0.5);
+  --border-color: rgba(255, 255, 255, 0.6);
+
+  --shadow-sm: 0 2px 10px rgba(31, 41, 82, 0.06);
+  --shadow-md: 0 8px 28px rgba(31, 41, 82, 0.1);
+  --shadow-lg: 0 16px 44px rgba(31, 41, 82, 0.14);
+  --shadow-card: 0 8px 28px rgba(31, 41, 82, 0.1);
+  --shadow-card-hover: 0 18px 48px rgba(31, 41, 82, 0.18);
+
+  --el-border-radius-base: 14px;
+  --el-border-radius-small: 10px;
+  --el-bg-color: rgba(255, 255, 255, 0.66);
+  --el-bg-color-overlay: rgba(255, 255, 255, 0.82);
+  --el-bg-color-page: transparent;
+  --el-fill-color-blank: rgba(255, 255, 255, 0.55);
+
+  --skin-surface-blur: blur(18px) saturate(165%);
+}
+
+/* 底色：两团柔光渐变，让模糊有层次 */
+:root[data-skin='glass'] body {
+  background:
+    radial-gradient(900px circle at 12% 8%, rgba(122, 138, 255, 0.35), transparent 60%),
+    radial-gradient(800px circle at 88% 12%, rgba(120, 220, 232, 0.32), transparent 62%),
+    radial-gradient(700px circle at 50% 100%, rgba(255, 190, 214, 0.28), transparent 60%),
+    #eef2ff;
+  background-attachment: fixed;
+}
+
+/* 玻璃表面：只挑「整块面」的容器，避免把按钮/徽标也糊掉 */
+:root[data-skin='glass'] .navbar,
+:root[data-skin='glass'] .el-card,
+:root[data-skin='glass'] .el-dialog,
+:root[data-skin='glass'] .el-drawer,
+:root[data-skin='glass'] .el-message-box,
+:root[data-skin='glass'] .el-popper,
+:root[data-skin='glass'] .el-table,
+:root[data-skin='glass'] .el-input__wrapper,
+:root[data-skin='glass'] .el-textarea__inner,
+:root[data-skin='glass'] .bl-card,
+:root[data-skin='glass'] .thread-item,
+:root[data-skin='glass'] .novel-card,
+:root[data-skin='glass'] .feed-card,
+:root[data-skin='glass'] .sidebar,
+:root[data-skin='glass'] .panel {
+  backdrop-filter: var(--skin-surface-blur);
+  -webkit-backdrop-filter: var(--skin-surface-blur);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+:root[data-skin='glass'] .navbar {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* 暗色 + 毛玻璃：换成深色透明面，别继续用白色半透明（会灰得看不清字） */
+:root[data-skin='glass'][data-theme='dark'] {
+  --bg-card: rgba(30, 34, 48, 0.62);
+  --bg-soft: rgba(30, 34, 48, 0.45);
+  --bg-hover: rgba(48, 54, 76, 0.8);
+  --bg-subtle: rgba(30, 34, 48, 0.5);
+  --border-color: rgba(255, 255, 255, 0.14);
+  --el-bg-color: rgba(30, 34, 48, 0.66);
+  --el-bg-color-overlay: rgba(30, 34, 48, 0.85);
+  --el-fill-color-blank: rgba(30, 34, 48, 0.55);
+}
+:root[data-skin='glass'][data-theme='dark'] body {
+  background:
+    radial-gradient(900px circle at 12% 8%, rgba(70, 82, 160, 0.5), transparent 60%),
+    radial-gradient(800px circle at 88% 12%, rgba(24, 96, 108, 0.45), transparent 62%),
+    radial-gradient(700px circle at 50% 100%, rgba(110, 48, 84, 0.4), transparent 60%),
+    #0f1220;
+}
+:root[data-skin='glass'][data-theme='dark'] .el-card,
+:root[data-skin='glass'][data-theme='dark'] .el-dialog,
+:root[data-skin='glass'][data-theme='dark'] .navbar {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* 不支持 backdrop-filter 的浏览器（老 Firefox/Safari）：退化为不透明表面，保证可读 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-skin='glass'] {
+    --bg-card: #ffffff;
+    --bg-soft: #f6f8ff;
+    --el-bg-color: #ffffff;
+  }
+}
+
+/* 减少动效偏好：三套风格都不做位移/缩放 */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin] .el-button:active {
+    transform: none;
+  }
+}

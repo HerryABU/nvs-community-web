@@ -25,8 +25,12 @@ export interface ThemeData {
   settings: string;
 }
 
+/** 界面风格：vista=Vista Aero（圆角）/ classic=经典（直角传统色）/ glass=毛玻璃（半透明模糊） */
+export type SkinName = 'vista' | 'classic' | 'glass';
+
 /** 结构化主题设置（可视化控件 → 生成结构化 CSS，对齐 alist 的可视化美化能力） */
 export interface ThemeSettings {
+  skin: SkinName;
   background: { type: 'color' | 'gradient' | 'image'; value: string };
   glass: { enabled: boolean; blur: number; opacity: number; tint: string };
   button: { radius: number; primary: string };

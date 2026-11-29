@@ -64,6 +64,11 @@ type ThemeMascot struct {
 }
 
 type ThemeSettings struct {
+	// Skin 界面风格（只影响质感，不影响布局）：
+	//   vista   = Vista Aero：圆角、柔和阴影（本站默认外观）
+	//   classic = 经典：直角、传统灰蓝配色、平面边框
+	//   glass   = 毛玻璃：半透明模糊表面 + 圆角
+	Skin       string          `json:"skin"`
 	Background ThemeBackground `json:"background"`
 	Glass      ThemeGlass      `json:"glass"`
 	Button     ThemeButton     `json:"button"`
@@ -75,6 +80,7 @@ type ThemeSettings struct {
 // DefaultThemeSettings 结构化简洁默认（不影响既有外观：毛玻璃关、无背景覆盖、按钮沿用系统主色）。
 func DefaultThemeSettings() ThemeSettings {
 	return ThemeSettings{
+		Skin:       "vista",
 		Background: ThemeBackground{Type: "color", Value: ""},
 		Glass:      ThemeGlass{Enabled: true, Blur: 20, Opacity: 0.6, Tint: "#ffffff"},
 		Button:     ThemeButton{Radius: 12, Primary: ""},
@@ -97,6 +103,15 @@ func ParseThemeSettings(s string) (ThemeSettings, []string) {
 	if err := json.Unmarshal([]byte(s), &raw); err != nil {
 		removed = append(removed, "settings: 非法 JSON，已回退默认")
 		return out, removed
+	}
+	// 界面风格：只接受三种已知值，其它一律回退 vista（避免脏值让页面无样式）
+	switch strings.TrimSpace(raw.Skin) {
+	case "vista", "classic", "glass":
+		out.Skin = strings.TrimSpace(raw.Skin)
+	case "":
+		// 未设置：保持默认 vista
+	default:
+		removed = append(removed, "skin: 未知界面风格，已回退 Vista Aero")
 	}
 	// 背景
 	if raw.Background.Type == "color" || raw.Background.Type == "gradient" || raw.Background.Type == "image" {

@@ -56,6 +56,23 @@
       </div>
     </div>
 
+    <!-- ============ 界面风格（对全站生效，本地记住） ============ -->
+    <div class="dec-card">
+      <div class="dec-card-head">
+        <h2>🎨 外观风格</h2>
+        <el-tag size="small" type="info">只影响你这台设备</el-tag>
+      </div>
+      <p class="dec-skin-tip">
+        同一套页面，三种质感。改完立刻生效，不刷新、不影响别人。
+      </p>
+      <SkinPicker
+        v-model="currentSkin"
+        allow-follow
+        :chosen="themeStore.skinChosen"
+        @follow="onFollowSiteSkin"
+      />
+    </div>
+
     <!-- ============ 区块二：我的主页装扮（仅本人可见，原始 HTML） ============ -->
     <div class="dec-card">
       <div class="dec-card-head">
@@ -171,18 +188,32 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useThemeStore } from '@/stores/theme';
 import { authApi } from '@/api/auth';
 import { homeCustomizeApi, type AuthorSubmitResult } from '@/api/home/homeCustomize';
 import { editorKeydownHandler, HTML_TOKENS } from '@/utils/editorShortcuts';
 import { ElMessage } from 'element-plus';
 import HomeVisualEditor from '@/components/me/HomeVisualEditor.vue';
+import SkinPicker from '@/components/theme/SkinPicker.vue';
+import type { SkinName } from '@/api/home/theme';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const themeStore = useThemeStore();
 const authorId = ref(0);
+
+// 界面风格：v-model 直接落到主题 store（写入 localStorage，刷新后仍记得）
+const currentSkin = computed<SkinName>({
+  get: () => themeStore.skin,
+  set: (v) => themeStore.setSkin(v),
+});
+function onFollowSiteSkin() {
+  themeStore.followSiteSkin();
+  ElMessage.success('已改为跟随站点默认风格');
+}
 
 // ── 资料卡（昵称 / 签名 / 简介 / 头像）──
 const form = reactive({ nickname: '', signature: '', bio: '', avatar_url: '' });
@@ -374,6 +405,14 @@ onMounted(load);
   color: var(--text-color);
 }
 .dec-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* 外观风格区块 */
+.dec-skin-tip {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-light);
+}
 
 /* 资料卡布局：头像列 + 字段列 */
 .prof-layout {

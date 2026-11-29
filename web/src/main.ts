@@ -4,6 +4,8 @@ import { createPinia } from 'pinia';
 import App from './App.vue';
 import router from './router';
 import './styles/global.css';
+// 界面风格（Vista Aero / 经典 / 毛玻璃）：必须排在 global.css 之后才能覆盖设计变量
+import './styles/skins.css';
 import './styles/scale.css';
 import './styles/admin.css';
 // 移动端适配层（窄屏统一修补：触控目标 / iOS 聚焦缩放 / 点击手感 / 长串换行）
@@ -19,6 +21,15 @@ import 'element-plus/es/components/notification/style/css';
 import 'element-plus/es/components/loading/style/css';
 
 // ====== 创建并挂载应用（核心，不依赖重量级组件） ======
+// 首屏前先把界面风格打上 <html data-skin>，否则会先闪一下默认样式再切。
+// 站点默认风格由 theme store 在 loadTheme() 后接管（用户没自选时跟随站点）。
+{
+  const savedSkin = localStorage.getItem('nvs-skin');
+  document.documentElement.setAttribute(
+    'data-skin',
+    savedSkin === 'classic' || savedSkin === 'glass' ? savedSkin : 'vista',
+  );
+}
 try {
   const app = createApp(App);
   (window as any).__nvs_app = app; // 供动态导入的模块注册全局组件
