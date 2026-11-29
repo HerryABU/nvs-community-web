@@ -19,6 +19,7 @@ import (
 	"nvs-server/handlers/setup"
 	"nvs-server/honeypot"
 	"nvs-server/middleware"
+	"nvs-server/presence"
 	"nvs-server/security"
 	"nvs-server/selfhost"
 	"nvs-server/version"
@@ -96,6 +97,7 @@ func Register(r *gin.Engine) {
 	_ = r.SetTrustedProxies(config.TrustedProxies)
 	r.Use(gin.Logger(), middleware.HeaderLogger(), middleware.SecureRecovery())
 	r.Use(middleware.AccessLog()) // 合规：访问日志关联 user_id（按天滚动写入 logs/）
+	r.Use(presence.Middleware())  // 社区氛围：记录「此刻有多少人在站内」（仅内存滑动窗口）
 	// 全局 gzip 跳过反向代理路径：代理响应若带上游 Content-Length，gin-contrib/gzip
 	// 会在 defer 里用「压缩前的 Size」回填 CL，浏览器按它解压缩字节就报
 	// ERR_CONTENT_LENGTH_MISMATCH（openlist 的 JSON/JS 并发加载时随机失败 → 白屏）。

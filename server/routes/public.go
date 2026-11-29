@@ -19,6 +19,7 @@ import (
 	"nvs-server/handlers/blog"
 	"nvs-server/handlers/captcha"
 	"nvs-server/handlers/comment"
+	"nvs-server/handlers/community"
 	"nvs-server/handlers/compliance"
 	"nvs-server/handlers/feed"
 	"nvs-server/handlers/follow"
@@ -68,6 +69,9 @@ func registerPublic(r *gin.Engine) {
 		public.GET("/nav-menus", ops.PublicNavMenus)
 		public.GET("/carousels", ops.PublicCarousels)
 		public.GET("/checkin/status", ops.CheckInStatus)
+		// 社区氛围：此刻的社区（在线/今日新增）、跨类型热榜
+		public.GET("/community/pulse", community.Pulse)
+		public.GET("/community/hot", community.Hot)
 		public.GET("/visit-setting", ops.PublicVisitSetting)
 		// 直播入口（gap-audit #23）：只做入口与嵌入，不提供推流
 		public.GET("/live", ops.PublicLive)

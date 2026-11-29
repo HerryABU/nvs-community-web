@@ -8,6 +8,7 @@ import (
 
 	"nvs-server/config"
 	"nvs-server/models/social"
+	"nvs-server/presence"
 
 	"github.com/gin-gonic/gin"
 )
@@ -64,6 +65,8 @@ func AuthRequired() gin.HandlerFunc {
 		c.Set(CtxUserID, claims.UserID)
 		c.Set(CtxUserEmail, claims.Email)
 		c.Set(CtxUserRole, claims.Role)
+		// 在线人数打点：鉴权通过即视为「在场」（无需额外中间件，避免再解析一次令牌）
+		presence.TouchUser(claims.UserID)
 		c.Next()
 	}
 }
