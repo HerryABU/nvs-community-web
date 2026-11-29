@@ -6,7 +6,7 @@
         <el-button type="primary" :icon="Refresh" :loading="loading" @click="loadHealth">立即检测</el-button>
         <el-switch v-model="autoRefresh" active-text="自动刷新（30s）" />
         <el-tag v-if="health" :type="health.status === 'ok' ? 'success' : 'warning'" size="large" effect="dark">
-          整体状态：{{ health.status === 'ok' ? '运行正常' : '降级' }}
+          整体状态：{{ health.status === 'ok' ? '运行正常' : '部分不可用' }}
         </el-tag>
         <span v-if="health" class="muted">检测时间 {{ health.now }}</span>
       </div>

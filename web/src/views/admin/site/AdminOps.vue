@@ -111,7 +111,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="savingCheckin" @click="saveCheckin">保存</el-button>
-            <span class="hint" style="margin-left: 10px">同一天重复签到不会重复发币（唯一索引 + 先落记录后发币）</span>
+            <span class="hint" style="margin-left: 10px">同一天重复签到不会重复发币</span>
           </el-form-item>
         </el-form>
         <el-table :data="checkinStats" size="small" class="panel">
@@ -183,7 +183,7 @@
           </el-form-item>
           <el-form-item label="允许未登录搜索">
             <el-switch v-model="visit.allow_guest_search" />
-            <span class="hint">关闭后统一搜索与作者搜索对匿名返回 401</span>
+            <span class="hint">关闭后，未登录的人用不了全站搜索和作者搜索</span>
           </el-form-item>
           <el-form-item label="未登录最多看几章">
             <el-input-number v-model="visit.guest_max_chapters" :min="0" :max="500" />

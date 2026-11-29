@@ -5,7 +5,7 @@
         <div class="dr-head">
           <div>
             <div class="dr-title">端口直派</div>
-            <div class="dr-sub">与 gatewayhub 一样，管理员直接把对外路径指派到本机端口，保存即热加载，无需项目审核。</div>
+            <div class="dr-sub">和 gatewayhub 一样，管理员可以直接把对外路径指向本机端口，保存后立即生效，不需要项目审核。</div>
           </div>
           <el-button type="primary" @click="openEditor()">新建指派</el-button>
         </div>
@@ -97,7 +97,7 @@
       </el-form>
       <template #footer>
         <el-button @click="visible = false">取消</el-button>
-        <el-button type="primary" @click="save()">保存并热加载</el-button>
+        <el-button type="primary" @click="save()">保存并立即生效</el-button>
       </template>
     </el-dialog>
   </div>
@@ -144,7 +144,7 @@ async function save() {
   try {
     await selfhostApi.adminSaveDirectRoute(form);
     visible.value = false;
-    ElMessage.success('已指派并热加载');
+    ElMessage.success('已指派并生效');
     await load();
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '保存失败');

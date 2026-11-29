@@ -43,7 +43,7 @@ watch(visible, (v) => { emit('update:modelValue', v); });
 async function save() {
   if (!form.value.question.trim()) { ElMessage.warning('请填写议题'); return; }
   const opts = form.value.options.map(x => x.trim()).filter(Boolean);
-  if (opts.length < 2) { ElMessage.warning('至少两个选项'); return; }
+  if (opts.length < 2) { ElMessage.warning('至少要填两个选项'); return; }
   saving.value = true;
   try {
     const r = await pollApi.create({

@@ -5,7 +5,7 @@
         <div class="aroute-head">
           <div>
             <div class="aroute-title">反向代理管理</div>
-            <div class="aroute-sub">移植自 gatewayhub 的最长前缀匹配与响应改写；只有已过审且启用的路由才生效。</div>
+            <div class="aroute-sub">按最长前缀匹配，并支持改写响应内容（与 gatewayhub 一致）；只有审核通过且已启用的路由才生效。</div>
           </div>
           <div class="aroute-tools">
             <el-input v-model="keyword" placeholder="搜索前缀/地址" clearable style="width: 200px" @keyup.enter="load()" />
@@ -87,7 +87,7 @@
             <el-radio-button value="login">仅登录用户</el-radio-button>
             <el-radio-button value="admin">仅管理端</el-radio-button>
           </el-radio-group>
-          <div class="aroute-hint">控制未登录访客能否访问该代理；收紧后访客访问返回 401/403。</div>
+          <div class="aroute-hint">控制未登录的访客能否访问这个代理；收紧后访客会被拒绝。</div>
         </el-form-item>
         <el-collapse class="aroute-advanced">
           <el-collapse-item title="高级调参（GWh 同款）" name="advanced">
@@ -177,7 +177,7 @@ async function save() {
   try {
     await selfhostApi.adminSaveRoute(form);
     visible.value = false;
-    ElMessage.success('路由已保存并热加载');
+    ElMessage.success('路由已保存并生效');
     await load();
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '保存失败');

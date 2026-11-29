@@ -85,7 +85,7 @@ async function submit() {
     await pollApi.vote(props.id, selected.value);
     ElMessage.success('投票成功');
     await load();
-  } catch (e: any) { ElMessage.error(e?.response?.data?.message || '投票失败'); }
+  } catch (e: any) { ElMessage.error(e?.response?.data?.message || '没能投上票，请稍后重试'); }
   finally { submitting.value = false; }
 }
 async function closePoll() {

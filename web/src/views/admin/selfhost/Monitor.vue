@@ -16,8 +16,8 @@
       </template>
 
       <el-alert type="info" :closable="false" show-icon class="mon-notice">
-        流量按代理前缀归集到项目并按天累计；体积与文件数为项目落盘目录实测。限额填 0 表示不限，
-        「仅提醒」只做标记，「拦截」会在超额后由代理入口返回 429。
+        流量按项目分别统计，每天累计上传与下载量；体积和文件数是项目实际占用的磁盘大小。限额填 0 表示不限，
+        「仅提醒」只在清单里标一下，「拦截」会让该项目超出后的访问被暂时拒绝。
       </el-alert>
 
       <el-row :gutter="12" class="mon-stats">
@@ -43,7 +43,7 @@
       <template #header>
         <div class="mon-head">
           <div class="mon-title">项目清单</div>
-          <el-input v-model="keyword" placeholder="搜索项目名 / 标识 / 作者" clearable size="small" class="mon-search" />
+          <el-input v-model="keyword" placeholder="搜索项目名、代号或作者" clearable size="small" class="mon-search" />
         </div>
       </template>
       <el-table :data="filtered" v-loading="loading" stripe row-key="project_id" size="small">
@@ -80,7 +80,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-empty v-if="!loading && !filtered.length" description="暂无项目" />
+      <el-empty v-if="!loading && !filtered.length" description="还没有项目" />
     </el-card>
 
     <!-- 体检详情 -->
@@ -168,7 +168,7 @@
           </el-radio-group>
         </el-form-item>
         <el-form-item label="备注">
-          <el-input v-model="limitInput.note" maxlength="200" show-word-limit placeholder="例如：免费额度，超出请联系管理员" />
+          <el-input v-model="limitInput.note" maxlength="200" show-word-limit placeholder="例如：免费使用，超出请联系站长" />
         </el-form-item>
       </el-form>
       <template #footer>

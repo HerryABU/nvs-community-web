@@ -23,7 +23,7 @@
 
           <el-form-item label="批量条数阈值">
             <el-input-number v-model="form.batch_size" :min="1" :max="100" :disabled="saving" />
-            <span class="form-tip">pending 累积达该条数立即下发，不等周期（1~100）</span>
+            <span class="form-tip">攒到这么多条就立刻推送，不用等下一个周期（1~100）</span>
           </el-form-item>
 
           <el-form-item label="全局连接数上限">

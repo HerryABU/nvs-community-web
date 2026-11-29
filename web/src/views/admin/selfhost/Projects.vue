@@ -5,7 +5,7 @@
         <div class="ap-head">
           <div>
             <div class="ap-title">自托管项目管理与审核</div>
-            <div class="ap-sub">先审源码与可执行文件，通过后作者才能申请公开与反向代理路由。</div>
+            <div class="ap-sub">先审核源码和可执行文件，通过后作者才能申请公开访问和反向代理。</div>
           </div>
           <div class="ap-tools">
             <el-select v-model="status" clearable placeholder="全部状态" style="width: 140px" @change="load()">

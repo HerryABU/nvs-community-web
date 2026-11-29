@@ -197,7 +197,7 @@
       </div>
     </div>
 
-    <el-empty v-if="floors.length === 0" description="暂无内容" />
+    <el-empty v-if="floors.length === 0" description="还没有内容" />
 
     <!-- 楼加密管理弹窗（仅楼作者 / 警方 / 管理员）：设置 / 修改 / 解除访问密码 -->
     <el-dialog v-model="manageVisible" title="楼访问密码管理" width="420px">
@@ -492,7 +492,7 @@ async function unlock(floor: any) {
       ElMessage.error(res.data?.message || '密码错误');
     }
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '解锁失败');
+    ElMessage.error(e?.response?.data?.message || '没能解锁，请稍后重试');
   } finally {
     unlocking[floor.id] = false;
   }

@@ -26,7 +26,7 @@
         <span class="mention-name">{{ c.nickname || c.username }}</span>
         <span class="mention-username">@{{ c.username }}</span>
       </div>
-      <div v-if="candidates.length === 0" class="mention-empty">无匹配用户</div>
+      <div v-if="candidates.length === 0" class="mention-empty">没有找到这个人</div>
     </div>
   </div>
 </template>

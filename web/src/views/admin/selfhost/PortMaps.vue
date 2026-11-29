@@ -5,13 +5,13 @@
         <div class="pm-head">
           <div>
             <div class="pm-title">TCP 端口映射</div>
-            <div class="pm-sub">四层转发：监听一个端口，把流量转到另一台主机的端口。仅管理员可配置。</div>
+            <div class="pm-sub">端口转发：在本机监听一个端口，把访问转到另一台主机。仅管理员可配置。</div>
           </div>
           <el-button type="primary" @click="openEditor()">新建映射</el-button>
         </div>
       </template>
       <el-alert type="warning" :closable="false" show-icon class="pm-notice">
-        监听端口不能与 NVS 自身端口冲突；127.0.0.1 上不能做同端口自环映射。
+        监听端口不能和 NVS 自己的端口冲突；在 127.0.0.1 上，同一端口转发给自己会形成死循环。
       </el-alert>
       <el-table :data="maps" v-loading="loading" stripe>
         <el-table-column label="监听端口" width="120" prop="listen_port" />

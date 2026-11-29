@@ -404,7 +404,7 @@ async function sendDanmaku() {
     draft.value = '';
     ElMessage.success('弹幕已发送');
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '发送失败，请先登录');
+    ElMessage.error(e?.response?.data?.message || '没能发出去，请先登录再试');
   } finally {
     sending.value = false;
   }

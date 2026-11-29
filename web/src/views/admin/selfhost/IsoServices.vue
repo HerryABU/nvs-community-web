@@ -57,7 +57,7 @@
               <template #default="{ row }">{{ num(row.metrics?.failures) }}</template>
             </el-table-column>
           </el-table>
-          <el-empty v-if="!snapshot.length" description="暂无运行数据" :image-size="50" />
+          <el-empty v-if="!snapshot.length" description="还没有运行数据" :image-size="50" />
         </el-card>
       </el-col>
       <el-col :xs="24" :md="12">
@@ -68,7 +68,7 @@
             <el-table-column label="类型" width="120" prop="kind" />
             <el-table-column label="路径" min-width="140" prop="path" show-overflow-tooltip />
           </el-table>
-          <el-empty v-if="!audit.length" description="暂无审计记录" :image-size="50" />
+          <el-empty v-if="!audit.length" description="还没有变更记录" :image-size="50" />
         </el-card>
       </el-col>
     </el-row>

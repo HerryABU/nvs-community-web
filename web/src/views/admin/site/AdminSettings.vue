@@ -58,7 +58,7 @@
         <el-form-item label="微文图片上限">
           <el-input-number v-model="maxMicroImages" :min="1" :max="50" />
           <el-button size="small" style="margin-left: 8px" :loading="savingFeedConfig" @click="saveFeedConfig">保存</el-button>
-          <span class="hint-text">单篇微文可上传图片数，默认 20（范围 1~50），发布页自动读取</span>
+          <span class="hint-text">一篇微文最多能传几张图，默认 20 张（1~50 张），发布页会自动按这里限制</span>
         </el-form-item>
         <SectionHeader
           title="联网备案"
@@ -102,7 +102,7 @@
         <el-form-item>
           <el-button type="primary" @click="saveConfig" :loading="savingConfig">保存设置</el-button>
           <span v-if="envNote" class="env-note">📄 {{ envNote }}</span>
-          <span v-if="envError" class="env-error">⚠️ .env 同步失败（数据库配置仍已生效）</span>
+          <span v-if="envError" class="env-error">⚠️ 配置文件写入失败（数据库里的设置仍然生效）</span>
         </el-form-item>
       </el-form>
     </div>

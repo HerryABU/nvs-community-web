@@ -70,7 +70,7 @@
         <el-button size="small" @click="resetView">重置视角</el-button>
       </div>
       <div class="cn-graph-hint">
-        拖拽旋转 · 滚轮缩放 · 点击节点下钻到该评论者；箭头 A→B 表示「A 回复了 B」，边上文字即该条回复正文，沿回复链即可追踪内容演变。
+        拖动可以旋转 · 滚轮可以缩放 · 点一下圆点就能只看这个人的互动；箭头 A→B 表示「A 回复了 B」，旁边就是回复内容，顺着箭头就能看清对话是怎么发展起来的。
       </div>
     </div>
 
@@ -92,7 +92,7 @@
       </div>
 
       <h4 class="cn-subtitle">评论网明细（谁回复了谁的哪条评论）</h4>
-      <div v-if="visibleEdges.length === 0" class="cn-empty">暂无互动数据</div>
+      <div v-if="visibleEdges.length === 0" class="cn-empty">还没有人互相回复</div>
       <div v-for="e in visibleEdges" :key="e.comment_id" class="cn-edge">
         <div class="cn-edge-head">
           <template v-if="showUsername">
@@ -721,7 +721,7 @@ const graphHint = computed(() => {
     case 'tree': return '树状图：以「评论」为节点，父子关系即「子评论回复了父评论」；沿枝向下即可看清哪条评论引发了哪些回复。可拖拽缩放、点击节点折叠/展开分支。';
     case 'tree-flow': return '树状流程图：横向展开评论回复树，根评论在左、回复向右衍生；箭头起点（父）引发箭头终点（子）。';
     case 'mindmap': return '脑图式（直角流程图）：以「评论」为节点、回复关系为直角连接线，根评论在左、回复向右分叉；卡片内即「用户名 + 其评论正文」，沿直角连线即可看清内容演变脉络，像一张思维导图。';
-    default: return '箭头 A→B 表示「A 回复了 B」；点击节点可下钻到该评论者的互动。';
+    default: return '箭头 A→B 表示「A 回复了 B」；点一下圆点，就能只看这个人的互动。';
   }
 });
 

@@ -146,7 +146,7 @@ async function load(reset = false) {
     posts.value = reset ? list : [...posts.value, ...list];
     hasMore.value = list.length >= PAGE_SIZE;
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '加载失败');
+    ElMessage.error(e?.response?.data?.message || '视频没能加载出来，请稍后重试');
   } finally {
     loading.value = false;
     await nextTick();
@@ -233,7 +233,7 @@ async function like(p: FeedPost) {
     p.liked = !!r.data?.data?.liked;
     p.like_count += p.liked ? 1 : -1;
   } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '操作失败');
+    ElMessage.error(e?.response?.data?.message || '没能完成，请稍后再试');
   }
 }
 

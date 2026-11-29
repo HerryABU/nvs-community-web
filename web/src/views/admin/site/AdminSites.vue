@@ -2,7 +2,7 @@
   <div class="admin-page">
     <AdminHeader title="远程站点互通" subtitle="远程 NVS 站点互联与作品同步" :icon="Connection" />
     <div class="admin-page-body admin-panel">
-      <p class="hint-text">模仿 AList 的站点互联：添加远程 NVS 站点后可同步作品列表。</p>
+      <p class="hint-text">把几个 NVS 站点连起来：添加远程站点后，就能同步彼此的作品列表。</p>
       <div style="margin-bottom:12px">
         <el-button type="primary" size="small" @click="showAddSiteDialog">添加站点</el-button>
       </div>
@@ -27,7 +27,7 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="novel_count" label="缓存作品" width="90" />
+        <el-table-column prop="novel_count" label="已同步作品" width="90" />
         <el-table-column label="操作" width="330" fixed="right">
           <template #default="{ row }">
             <el-button size="small" @click="syncSite(row)" :loading="syncingId === row.id">同步</el-button>

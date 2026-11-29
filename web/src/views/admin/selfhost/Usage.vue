@@ -8,7 +8,7 @@
         </div>
       </template>
       <el-alert type="info" :closable="false" show-icon class="us-notice">
-        流量按代理前缀归集到项目，按天累计上行/下行字节；体积为源码包与可执行文件的实际落盘大小。
+        流量按项目分别统计，每天累计上传与下载量；体积是源码包和可执行文件实际占用的磁盘大小。
       </el-alert>
       <el-row :gutter="12" class="us-stats">
         <el-col :span="6"><el-statistic title="项目数" :value="summary.projects" /></el-col>
@@ -20,7 +20,7 @@
         <el-table-column label="项目" min-width="160">
           <template #default="{ row }">{{ row.name }}<div class="us-slug">{{ row.slug }}</div></template>
         </el-table-column>
-        <el-table-column label="作者 ID" width="100" prop="owner_id" />
+        <el-table-column label="作者编号" width="100" prop="owner_id" />
         <el-table-column label="占用体积" width="130">
           <template #default="{ row }">{{ mb(row.storage_bytes) }} MB</template>
         </el-table-column>
@@ -33,12 +33,12 @@
         <el-table-column label="请求数" width="110" prop="requests" />
         <el-table-column v-if="!isMobile" label="统计天数" width="100" prop="days" />
       </el-table>
-      <el-empty v-if="!loading && !usage.length" description="暂无项目" />
+      <el-empty v-if="!loading && !usage.length" description="还没有项目" />
     </el-card>
 
     <el-card shadow="never" class="us-iso">
       <template #header><div class="us-title">空间隔离自检</div></template>
-      <el-alert v-if="!issues.length" type="success" :closable="false" show-icon title="未发现跨空间访问风险" />
+      <el-alert v-if="!issues.length" type="success" :closable="false" show-icon title="没有发现项目之间越权访问的问题" />
       <el-table v-else :data="issues" stripe size="small">
         <el-table-column label="项目" min-width="140" prop="name" />
         <el-table-column label="上游" min-width="220" prop="upstream" />
