@@ -204,7 +204,7 @@ export function normalizeSkin(v: unknown): SkinName | '' {
 function defaultThemeSettings(): ThemeSettings {
   return {
     skin: 'vista',
-    background: { type: 'color', value: '' },
+    background: { type: 'color', value: '', opacity: 1, overlay: '', fixed: true },
     glass: { enabled: true, blur: 20, opacity: 0.6, tint: '#ffffff' },
     button: { radius: 12, primary: '' },
     accent: { color: '' },
@@ -221,7 +221,15 @@ function parseSettings(raw?: string): ThemeSettings {
     const p = JSON.parse(raw);
     return {
       skin: normalizeSkin(p.skin) || def.skin,
-      background: { ...def.background, ...(p.background || {}) },
+      background: {
+        ...def.background,
+        ...(p.background || {}),
+        // 透明度容错：非法值退回「原图」
+        opacity:
+          typeof p.background?.opacity === 'number' && p.background.opacity >= 0 && p.background.opacity <= 1
+            ? p.background.opacity
+            : 1,
+      },
       glass: { ...def.glass, ...(p.glass || {}) },
       button: { ...def.button, ...(p.button || {}) },
       accent: { ...def.accent, ...(p.accent || {}) },
@@ -257,10 +265,26 @@ function hexToRgba(hex: string, alpha: number): string {
 // 原始 CSS 文本仍可覆盖这些变量，两者互补而非互斥。
 function buildStructuredCSS(s: ThemeSettings): string {
   const rules: string[] = [];
-  if (s.background?.value) {
-    let bg = s.background.value;
-    if (s.background.type === 'image') bg = `url("${bg}") center / cover no-repeat fixed`;
-    rules.push(`html, body { background: ${bg} !important; }`);
+  const bgc = s.background;
+  if (bgc?.type === 'image' && bgc.value) {
+    // 图片背景：三种需求同时满足——原图、淡色（降透明度）、纯色叠底（压住画面保住对比度）。
+    // 关键点：透明度必须作用在「图片图层」上，不能写成 body{opacity}，
+    // 否则正文也会一起变淡。所以图片走 body::before，纯色叠底走 html 背景色。
+    const quoteSafe = bgc.value.replace(/"/g, '%22');
+    const op = Math.min(1, Math.max(0, bgc.opacity ?? 1));
+    const overlay = (bgc.overlay || '').trim();
+    const attach = bgc.fixed === false ? 'scroll' : 'fixed';
+    if (overlay) rules.push(`html { background-color: ${overlay} !important; }`);
+    rules.push(`html, body { background-image: none !important; }`);
+    rules.push(`body { background-color: transparent !important; }`);
+    rules.push(
+      `body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; ` +
+        `background-image: url("${quoteSafe}"); background-position: center; background-size: cover; ` +
+        `background-repeat: no-repeat; background-attachment: ${attach}; opacity: ${op}; }`,
+    );
+  } else if (bgc?.value) {
+    // 纯色 / 渐变：直接铺在 html+body 上
+    rules.push(`html, body { background: ${bgc.value} !important; }`);
   }
   const blur = s.glass?.enabled ? Math.max(0, s.glass.blur || 20) : 0;
   const tint = s.glass?.tint || '#ffffff';

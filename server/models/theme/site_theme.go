@@ -36,6 +36,15 @@ func (SiteTheme) TableName() string { return "site_themes" }
 type ThemeBackground struct {
 	Type  string `json:"type"`  // color 纯色 | gradient 渐变 | image 图片 URL
 	Value string `json:"value"` // 颜色值 / 渐变串 / 图片 URL
+
+	// Opacity 图片透明度（0~1）。做「淡色背景」用：0.15~0.35 之间既能看到图，
+	// 又不会盖住正文对比度；1 表示原图直出。
+	Opacity float64 `json:"opacity"`
+	// Overlay 叠底纯色：铺在图片下方的底色。浅色系站点压白、深色系压黑，
+	// 图片再花也不会让文字「糊」在画面里。
+	Overlay string `json:"overlay"`
+	// Fixed 背景是否固定不动（滚动时视差）；仅对图片生效。
+	Fixed bool `json:"fixed"`
 }
 
 type ThemeGlass struct {
@@ -81,7 +90,7 @@ type ThemeSettings struct {
 func DefaultThemeSettings() ThemeSettings {
 	return ThemeSettings{
 		Skin:       "vista",
-		Background: ThemeBackground{Type: "color", Value: ""},
+		Background: ThemeBackground{Type: "color", Value: "", Opacity: 1, Fixed: true},
 		Glass:      ThemeGlass{Enabled: true, Blur: 20, Opacity: 0.6, Tint: "#ffffff"},
 		Button:     ThemeButton{Radius: 12, Primary: ""},
 		Accent:     ThemeAccent{Color: ""},
@@ -118,6 +127,21 @@ func ParseThemeSettings(s string) (ThemeSettings, []string) {
 		out.Background.Type = raw.Background.Type
 		out.Background.Value = strings.TrimSpace(raw.Background.Value)
 	}
+	// 图片透明度：0~1，超范围回退 1（原图），并给出提示
+	if raw.Background.Opacity >= 0 && raw.Background.Opacity <= 1 {
+		out.Background.Opacity = raw.Background.Opacity
+	} else {
+		removed = append(removed, "background.opacity: 超出 0~1，已回退为 1")
+	}
+	// 叠底纯色：只接受 #rgb / #rrggbb，空串表示不叠
+	if v := strings.TrimSpace(raw.Background.Overlay); v != "" {
+		if hexColorRe.MatchString(v) {
+			out.Background.Overlay = v
+		} else {
+			removed = append(removed, "background.overlay: 不是合法颜色，已忽略")
+		}
+	}
+	out.Background.Fixed = raw.Background.Fixed
 	// 毛玻璃
 	if raw.Glass.Blur >= 0 && raw.Glass.Blur <= 60 {
 		out.Glass.Blur = raw.Glass.Blur

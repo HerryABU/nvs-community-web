@@ -57,6 +57,22 @@
           <el-color-picker v-if="settings.background.type === 'color'" v-model="settings.background.value" />
           <el-input v-else v-model="settings.background.value" :placeholder="bgPlaceholder" style="max-width: 520px" />
         </el-form-item>
+        <!-- 图片背景的三个调节：淡色 / 叠底 / 固定 -->
+        <template v-if="settings.background.type === 'image'">
+          <el-form-item label="图片浓淡">
+            <el-slider v-model="settings.background.opacity" :min="0.05" :max="1" :step="0.05" style="width: 240px" />
+            <span class="mode-hint">0.2~0.35 最像「淡色底图」；1 为原图直出</span>
+          </el-form-item>
+          <el-form-item label="叠底纯色">
+            <el-color-picker v-model="settings.background.overlay" />
+            <el-button size="small" text @click="settings.background.overlay = ''">不叠底</el-button>
+            <span class="mode-hint">铺在图片下方：浅色压白、深色压黑，保证正文看得清</span>
+          </el-form-item>
+          <el-form-item label="背景固定">
+            <el-switch v-model="settings.background.fixed" />
+            <span class="mode-hint">开启后滚动页面时背景不动（视差效果）</span>
+          </el-form-item>
+        </template>
 
         <el-form-item label="毛玻璃">
           <el-switch v-model="settings.glass.enabled" />
@@ -235,7 +251,7 @@ const themeStore = useThemeStore();
 function defaultSettings(): ThemeSettings {
   return {
     skin: 'vista',
-    background: { type: 'color', value: '' },
+    background: { type: 'color', value: '', opacity: 1, overlay: '', fixed: true },
     glass: { enabled: true, blur: 20, opacity: 0.6, tint: '#ffffff' },
     button: { radius: 12, primary: '' },
     accent: { color: '' },
@@ -291,7 +307,13 @@ function serializeSettings(): string {
   const clean = (v: any) => (v == null ? '' : String(v));
   return JSON.stringify({
     skin: s.skin || 'vista',
-    background: { type: s.background.type, value: clean(s.background.value) },
+    background: {
+      type: s.background.type,
+      value: clean(s.background.value),
+      opacity: Number(s.background.opacity ?? 1),
+      overlay: clean(s.background.overlay),
+      fixed: !!s.background.fixed,
+    },
     glass: { enabled: !!s.glass.enabled, blur: Number(s.glass.blur) || 0, opacity: Number(s.glass.opacity) || 0, tint: clean(s.glass.tint) },
     button: { radius: Number(s.button.radius) || 0, primary: clean(s.button.primary) },
     accent: { color: clean(s.accent.color) },

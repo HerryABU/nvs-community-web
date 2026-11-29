@@ -31,7 +31,16 @@ export type SkinName = 'vista' | 'classic' | 'glass';
 /** 结构化主题设置（可视化控件 → 生成结构化 CSS，对齐 alist 的可视化美化能力） */
 export interface ThemeSettings {
   skin: SkinName;
-  background: { type: 'color' | 'gradient' | 'image'; value: string };
+  background: {
+    type: 'color' | 'gradient' | 'image';
+    value: string;
+    /** 图片透明度 0~1：「淡色」背景用，0.15~0.35 之间最耐看 */
+    opacity?: number;
+    /** 叠底纯色：铺在图片下方的底色，保证文字对比度 */
+    overlay?: string;
+    /** 背景是否固定（滚动视差），仅图片生效 */
+    fixed?: boolean;
+  };
   glass: { enabled: boolean; blur: number; opacity: number; tint: string };
   button: { radius: number; primary: string };
   accent: { color: string };
