@@ -93,6 +93,28 @@
           </div>
         </el-form-item>
         <el-form-item label="标签"><el-input v-model="tags" placeholder="逗号分隔，如：日常,手绘" /></el-form-item>
+        <!-- 投票：微文才支持。发布成功后随内容一起创建，作者不必先发再回来补。 -->
+        <el-form-item v-if="kind === 'micro'" label="投票">
+          <div class="cp-poll">
+            <div class="cp-poll-head">
+              <span class="cp-poll-tip">想问读者一个问题？勾选后随微文一起发布</span>
+              <el-switch v-model="pollOn" />
+            </div>
+            <div v-if="pollOn" class="cp-poll-body">
+              <el-input v-model="pollQuestion" maxlength="120" show-word-limit placeholder="议题，例如：你更喜欢哪种结局？" />
+              <div v-for="(o, i) in pollOptions" :key="i" class="cp-poll-opt">
+                <el-input v-model="pollOptions[i]" maxlength="60" :placeholder="`选项 ${i + 1}`" />
+                <el-button v-if="pollOptions.length > 2" text type="danger" @click="pollOptions.splice(i, 1)">删除</el-button>
+              </div>
+              <div class="cp-poll-actions">
+                <el-button size="small" :disabled="pollOptions.length >= 8" @click="pollOptions.push('')">+ 添加选项</el-button>
+                <el-checkbox v-model="pollMultiple">允许多选</el-checkbox>
+                <el-checkbox v-model="pollAnonymous">匿名投票</el-checkbox>
+              </div>
+              <div class="cp-poll-tip">读者投票时可以选择是否公开自己投了哪项。</div>
+            </div>
+          </div>
+        </el-form-item>
       </el-form>
       <div class="cp-footer">
         <el-button @click="$router.back()">取消</el-button>
@@ -112,9 +134,26 @@ import { authApi } from '@/api/auth';
 import { getAppPrefix } from '@/utils/prefix';
 import { useAuthStore } from '@/stores/auth';
 import { usePasteImage } from '@/composables/usePasteImage';
+import { pollApi } from '@/api/poll';
 
 const route = useRoute();
 const router = useRouter();
+
+// ====== 微文投票（发布时一并创建）======
+const pollOn = ref(false);
+const pollQuestion = ref('');
+const pollOptions = ref<string[]>(['', '']);
+const pollMultiple = ref(false);
+const pollAnonymous = ref(false);
+
+/** 校验投票草稿：要么没开，要么议题与至少两个非空选项都齐。返回错误文案或空串。 */
+function pollDraftError(): string {
+  if (!pollOn.value) return '';
+  if (!pollQuestion.value.trim()) return '投票还差一个议题';
+  const opts = pollOptions.value.map((x) => x.trim()).filter(Boolean);
+  if (opts.length < 2) return '投票至少要有两个选项';
+  return '';
+}
 const auth = useAuthStore();
 const prefix = getAppPrefix() || '';
 function media(u?: string) {
@@ -328,6 +367,8 @@ async function publish() {
   if (kind.value === 'micro' && !content.value.trim() && images.value.length === 0) {
     ElMessage.warning('写点什么或上传一张图'); return;
   }
+  const pollErr = pollDraftError();
+  if (pollErr) { ElMessage.warning(pollErr); return; }
   publishing.value = true;
   try {
     const res = await feedApi.create({
@@ -342,6 +383,21 @@ async function publish() {
       duration: duration.value || 0,
     });
     const id = res.data?.data?.id;
+    // 投票：内容已成型再挂上去；失败只提示，不让用户以为整条微文没发出去
+    if (pollOn.value && id) {
+      try {
+        await pollApi.create({
+          target_kind: 'micro',
+          target_id: id,
+          question: pollQuestion.value.trim(),
+          multiple: pollMultiple.value,
+          anonymous: pollAnonymous.value,
+          options: pollOptions.value.map((x) => x.trim()).filter(Boolean),
+        });
+      } catch (pe: any) {
+        ElMessage.warning(pe?.response?.data?.message || '微文已发布，但投票没创建成功');
+      }
+    }
     ElMessage.success('发布成功');
     // 跳到独立详情页：视频能直接在播放器里看、评论就在下面
     router.push(`/video/${id}`);
@@ -383,5 +439,41 @@ onMounted(async () => {
   .compose-page { padding: 14px 10px 30px; }
   .cp-grid { grid-template-columns: repeat(3, 76px); }
   .cp-thumb, .cp-add { width: 76px; height: 76px; }
+}
+/* ===== 微文投票 ===== */
+.cp-poll {
+  width: 100%;
+  padding: 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm, 10px);
+  background: var(--bg-subtle, transparent);
+}
+.cp-poll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cp-poll-tip {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.cp-poll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cp-poll-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cp-poll-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 </style>

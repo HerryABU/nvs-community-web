@@ -76,7 +76,9 @@
 
         <div v-if="post?.kind === 'micro'" class="vd-polls">
           <PollCard v-for="p in polls" :key="p.id" :id="p.id" :author-id="post.user_id" />
-          <el-button v-if="isMine && post" link type="primary" size="small" @click="pollEditorVisible = true">🗳️ 发起投票</el-button>
+          <el-button v-if="isMine && post" size="small" plain type="primary" @click="pollEditorVisible = true">
+            🗳️ {{ polls.length ? '再发起一个投票' : '发起投票' }}
+          </el-button>
           <PollEditor v-model="pollEditorVisible" target-kind="micro" :target-id="post.id" @created="onPollCreated" />
         </div>
 

@@ -103,7 +103,10 @@
           <!-- 议题投票：正文下方，作者可发起/终止，读者可投票 -->
           <div class="blog-polls">
             <PollCard v-for="p in polls" :key="p.id" :id="p.id" :author-id="blogAuthorId" />
-            <el-button v-if="canStartPoll" link type="primary" size="small" @click="pollEditorVisible = true">🗳️ 发起投票</el-button>
+            <!-- 投票入口：作者可见。原来是 text 链接，几乎看不见，改成有边框的小按钮 -->
+            <el-button v-if="canStartPoll" size="small" plain type="primary" @click="pollEditorVisible = true">
+              🗳️ {{ polls.length ? '再发起一个投票' : '发起投票' }}
+            </el-button>
             <PollEditor v-model="pollEditorVisible" target-kind="blog" :target-id="contentId" @created="onPollCreated" />
           </div>
 
