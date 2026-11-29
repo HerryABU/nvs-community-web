@@ -16,7 +16,7 @@
       <div v-if="!loading && visibleItems.length === 0" class="empty-hint">
         <template v-if="items.length === 0">
           还没有特别关注动态<br />
-          去作者主页设置特别关注，这里会汇总他的小说更新、博客和论坛发帖
+          去作者主页设置特别关注，这里会集中显示对方的更新和发帖
         </template>
         <template v-else>当前类型下暂无动态</template>
       </div>

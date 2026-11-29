@@ -57,7 +57,7 @@
             <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
             <div class="el-upload__text">将多个 Word / Markdown / 文本文件拖到此处</div>
             <template #tip>
-              <div class="el-upload__tip">每个文件将创建为一篇独立博客，标题取文件名（去扩展名）</div>
+              <div class="el-upload__tip">每个文件会变成一篇独立博客，标题直接用文件名（去掉后缀）</div>
             </template>
           </el-upload>
         </el-form-item>
@@ -206,7 +206,7 @@
         <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
         <div class="el-upload__text">点击或拖拽上传{{ mediaType === 'video' ? '视频' : '音频' }}文件（≤50MB）</div>
       </el-upload>
-      <div class="media-or">—— 或粘贴外链 URL ——</div>
+      <div class="media-or">—— 或粘贴外部链接 ——</div>
       <el-input v-model="mediaUrl" :placeholder="mediaType === 'video' ? 'https://example.com/video.mp4' : 'https://example.com/audio.mp3'" />
       <template #footer>
         <el-button @click="mediaDialog = false">取消</el-button>
@@ -529,7 +529,7 @@ async function insertMedia() {
       return;
     } finally { mediaUploading.value = false; }
   }
-  if (!url) { ElMessage.warning('请上传文件或粘贴 URL'); return; }
+  if (!url) { ElMessage.warning('请先上传文件或粘贴链接'); return; }
   const html = mediaType.value === 'video'
     ? `<video src="${url}" controls preload="metadata" style="max-width:100%"></video>`
     : `<audio src="${url}" controls preload="metadata"></audio>`;

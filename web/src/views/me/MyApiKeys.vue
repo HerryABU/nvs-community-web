@@ -1,7 +1,7 @@
 <template>
   <div class="mykeys-page">
     <div class="mykeys-container">
-      <SectionHeader title="我的 API Key" subtitle="第三方客户端 / 阅读器 / 爬虫合规访问本站 API 的凭证" :icon="'🔑'" gradient="primary">
+      <SectionHeader title="我的 API Key" subtitle="第三方阅读器、客户端、爬虫访问本站时用的通行证" :icon="'🔑'" gradient="primary">
         <template #actions>
           <router-link to="/api-spider" class="spider-link">
             <el-icon><Connection /></el-icon> 🕷️ API Key 爬虫指南
@@ -42,7 +42,7 @@
               </el-form-item>
             </el-col>
             <el-col :xs="12" :sm="5">
-              <el-form-item label="配额（次/分）">
+              <el-form-item label="每分钟调用上限">
                 <el-input-number v-model="createForm.quota" :min="1" :max="roleQuota.req" size="small" style="width: 100%" />
               </el-form-item>
             </el-col>
@@ -93,12 +93,12 @@
           <el-table-column label="操作" width="200" fixed="right">
             <template #default="{ row }">
               <el-button size="small" text @click="toggleKey(row)">{{ row.is_active ? '停用' : '启用' }}</el-button>
-              <el-button size="small" text type="warning" @click="regenerateKey(row)">重生成</el-button>
+              <el-button size="small" text type="warning" @click="regenerateKey(row)">重新生成</el-button>
               <el-button size="small" text type="danger" @click="deleteKey(row)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>
-        <EmptyState v-if="!myKeys.length && !loadingKeys" icon="🔑" text="尚未创建 API Key" description="创建后可获得远高于匿名访问的 API 配额" />
+        <EmptyState v-if="!myKeys.length && !loadingKeys" icon="🔑" text="尚未创建 API Key" description="创建后可比未登录时调用更多次" />
       </el-card>
     </div>
 
@@ -110,7 +110,7 @@
         <el-button type="primary" @click="copyKey">复制</el-button>
       </div>
       <p class="hint">
-        请求时携带 <code>X-API-Key: {{ newKeyPrefix }}…</code>（完整 Key）。服务端仅存储哈希，遗失后只能重新生成。
+        请求时携带 <code>X-API-Key: {{ newKeyPrefix }}…</code>（完整 Key）。这里不会保存完整 Key，遗失后只能重新生成。
       </p>
     </el-dialog>
   </div>

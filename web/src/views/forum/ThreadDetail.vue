@@ -6,7 +6,7 @@
       <p v-if="lockedForum.lock_type === 'sensitive'">
         该帖子所属分区「{{ lockedForum.zone || '敏感分区' }}」受隔离墙保护，需确认进入。
       </p>
-      <p v-else>该帖子所属论坛已锁定，需先验证房间号 / 密码。</p>
+      <p v-else>这个帖子所在的论坛需要先验证身份，请输入房间号或密码。</p>
       <el-button v-if="lockedForum.id" type="primary" @click="$router.push(`/forum/${lockedForum.id}`)">
         前往论坛验证
       </el-button>

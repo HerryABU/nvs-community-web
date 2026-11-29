@@ -5,7 +5,7 @@
       v-if="!firstNovelId"
       type="info"
       :closable="false"
-      title="暂无作品，无法展示留言"
+      title="你还没有作品，留言区先空着"
       style="margin-bottom:12px"
     />
     <CommentSection

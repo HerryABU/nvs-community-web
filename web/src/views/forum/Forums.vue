@@ -111,11 +111,11 @@
             placeholder="留空自动生成；也可自定：4-16 位数字+英文字母"
             @input="onRoomCodeInput"
           />
-          <span class="hint" style="margin-left:8px">房间号是进入论坛的凭证，发给好友即可凭号进入（有密码则还需密码）</span>
+          <span class="hint" style="margin-left:8px">房间号就是进论坛的钥匙，发给好友就能凭号进入（设了密码还要输密码）</span>
         </el-form-item>
         <el-form-item label="公开显示">
           <el-switch v-model="createForm.is_public" />
-          <span class="hint" style="margin-left:8px">开启后在大厅「自建区」公开展示，关闭则隐藏（仅本人可见，他人凭房间号进入）</span>
+          <span class="hint" style="margin-left:8px">开启后会在大厅「自建区」公开显示；关闭后不在列表里出现，别人要靠房间号才能进来</span>
         </el-form-item>
         <el-form-item v-if="createdRoomCode" label="房间号">
           <el-tag size="large" type="success" style="font-size:1rem;letter-spacing:2px">{{ createdRoomCode }}</el-tag>

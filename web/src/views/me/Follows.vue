@@ -76,7 +76,7 @@ async function doUnfollow(id: number) {
     ElMessage.success('已取消关注');
     loadData();
   } catch {
-    ElMessage.error('操作失败');
+    ElMessage.error('取消关注失败，请稍后重试');
   }
   unfollowingId.value = 0;
 }

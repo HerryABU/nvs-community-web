@@ -123,7 +123,7 @@ async function markAllRead() {
     unreadTotal.value = 0;
     refreshUnreadBadge();
     ElMessage.success('已全部标记为已读');
-  } catch { ElMessage.error('操作失败'); }
+  } catch { ElMessage.error('标记已读失败，请重试'); }
 }
 
 // 同步导航栏徽标（通过事件广播，避免与 NavBar 状态不同步）

@@ -80,8 +80,8 @@
         <el-tag size="small" type="info">仅你本人登录可见</el-tag>
       </div>
       <el-alert type="info" :closable="false" show-icon class="dec-hint">
-        <template #title>自 XSS 提示</template>
-        此处代码<b>仅在你自己的登录态下渲染</b>，支持完整 HTML / CSS / JavaScript（等同 alist 个人自定义）。
+        <template #title>安全提示</template>
+        此处代码<b>只在你本人登录后显示</b>，支持完整的 HTML / CSS / JavaScript。
         脚本不会对其他访客生效，请仅书写你本人信任的内容。
       </el-alert>
 
@@ -105,7 +105,7 @@
         @keydown="onMyKeydown"
       />
       <div class="dec-foot">
-        <span class="dec-tip">快捷键：Ctrl/⌘ + B 粗体 · I 斜体 · U 下划线 · S 保存（拦截浏览器另存为）</span>
+        <span class="dec-tip">快捷键：Ctrl/⌘ + B 粗体 · I 斜体 · U 下划线 · S 保存（不会触发浏览器另存为）</span>
         <el-button type="primary" :loading="savingMy" @click="saveMy">保存我的装扮</el-button>
       </div>
 
@@ -124,16 +124,16 @@
         <el-tag size="small" :type="statusTag(review.author.review_status)">{{ statusLabel(review.author.review_status) }}</el-tag>
       </div>
       <el-alert type="warning" :closable="false" show-icon class="dec-hint">
-        <template #title>对外可见 · 需消毒与审核</template>
-        他人访问你的作者主页时会看到这段内容。提交后服务端会<b>自动消毒</b>（剥离脚本 / 危险 CSS），
-        并进入<b>站长 / 管理员审核</b>队列。若预检发现需清理的内容，原文会一并送站长复核。
+        <template #title>对外可见 · 需清理与审核</template>
+        他人访问你的作者主页时会看到这段内容。提交后系统会<b>自动清理</b>（去掉脚本和危险样式），
+        并交给<b>站长审核</b>。如果检查时发现需要处理的内容，原文也会一并交给站长复核。
       </el-alert>
 
       <!-- 审核状态条 -->
       <div v-if="review.author.review_status" class="dec-status-bar">
         <span class="dec-status-label">当前状态：</span>
         <el-tag size="small" :type="statusTag(review.author.review_status)">{{ statusLabel(review.author.review_status) }}</el-tag>
-        <span v-if="review.author.had_issues" class="dec-status-issue">⚠ 预检发现需清理项</span>
+        <span v-if="review.author.had_issues" class="dec-status-issue">⚠ 发现需要清理的内容</span>
         <span v-if="review.author.review_note" class="dec-status-note">站长意见：{{ review.author.review_note }}</span>
       </div>
 
@@ -150,7 +150,7 @@
         type="textarea"
         :rows="10"
         class="dec-editor"
-        placeholder="在此编写对外展示的作者主页内容（将自动消毒后送审）"
+        placeholder="在此编写对外展示的作者主页内容（提交后会自动清理并送审）"
         @keydown="onAuthorKeydown"
       />
       <div class="dec-foot">
@@ -167,19 +167,19 @@
         class="dec-submit-result"
       >
         <template #title>
-          {{ submitResult.had_issues ? '已消毒并送审，预检发现需清理项' : '已消毒并送审' }}
+          {{ submitResult.had_issues ? '已提交送审，并发现需要处理的内容' : '已提交送审' }}
         </template>
         <div v-if="submitResult.removed.length">被移除 / 调整的项：</div>
         <ul v-if="submitResult.removed.length" class="dec-removed-list">
           <li v-for="(r, i) in submitResult.removed" :key="i">{{ r }}</li>
         </ul>
-        <div v-if="submitResult.had_issues">原文已送站长复核，通过后将展示消毒后的内容。</div>
-        <div v-else>消毒后内容将进入站长审核队列，通过即对外可见。</div>
+        <div v-if="submitResult.had_issues">原文已交给站长复核，通过后会显示清理后的内容。</div>
+        <div v-else>内容会先交给站长审核，通过后才会公开。</div>
       </el-alert>
 
       <el-collapse v-model="authorPreviewOpen" class="dec-preview-collapse">
         <el-collapse-item name="preview">
-          <template #title><span class="dec-preview-title">消毒后预览（站长审核通过后将展示此内容）</span></template>
+          <template #title><span class="dec-preview-title">审核后预览（站长通过后就显示这里的内容）</span></template>
           <div class="dec-preview" v-html="authorSafePreview || '<span style=\'color:#999\'>（空）</span>'" />
         </el-collapse-item>
       </el-collapse>
@@ -362,7 +362,7 @@ async function submitAuthor() {
       authorSafePreview.value = r.safe_html;
       review.author.review_status = 'pending';
       review.author.had_issues = r.had_issues;
-      ElMessage.success(r.had_issues ? '已消毒并送站长复核' : '已提交，等待站长审核');
+      ElMessage.success(r.had_issues ? '已提交，等待站长复核' : '已提交，等待站长审核');
     } else {
       ElMessage.error((res.data as any).message || '提交失败');
     }

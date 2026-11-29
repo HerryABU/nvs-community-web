@@ -19,12 +19,12 @@
         <el-form-item label="分类名称" required>
           <el-input v-model="form.name" placeholder="分类名称" maxlength="64" />
         </el-form-item>
-        <el-form-item label="挂靠父分类">
+        <el-form-item label="上级分类">
           <el-select v-model="form.parent_id" placeholder="不选=一级分类" clearable style="width: 100%">
             <el-option :value="0" label="（无，作为一级分类）" />
             <el-option v-for="c in parentOptions" :key="c.id" :label="c.label" :value="c.id" />
           </el-select>
-          <div class="cs-hint">一级挂无，二级挂一级，三级挂二级（最多三级）；修改后需要重新审核</div>
+          <div class="cs-hint">最多三级：一级不用选，二级选一级，三级选二级；修改后要重新审核</div>
         </el-form-item>
         <el-form-item label="排序">
           <el-input-number v-model="form.sort_order" :min="0" :max="9999" />

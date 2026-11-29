@@ -47,7 +47,7 @@
 
       <router-view />
     </template>
-    <el-empty v-else-if="!loading" description="加载失败" />
+    <el-empty v-else-if="!loading" description="内容没加载出来，请刷新重试" />
   </div>
 </template>
 

@@ -347,7 +347,7 @@ function onDrop(targetId: number) {
   draggingId.value = null;
   if (!src || src === targetId) return;
   // 挂靠：拖到另一分类上 → 成为其子分类（层级/成环由后端校验）
-  ElMessageBox.confirm('将该分类挂靠到目标分类下（成为其子分类）？', '挂靠确认', {
+  ElMessageBox.confirm('把这个分类放到目标分类下面，成为它的子分类？', '挂靠确认', {
     confirmButtonText: '挂靠', cancelButtonText: '取消', type: 'warning',
   }).then(async () => {
     try {

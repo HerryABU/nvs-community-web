@@ -119,10 +119,10 @@ const serviceGroups = computed(() => [
   },
   {
     icon: '💰',
-    title: '资产与开放能力',
+    title: '钱包与工具',
     items: [
       { label: '我的钱包', desc: '余额、充值、消费记录', to: '/wallet' },
-      { label: '我的 API Key', desc: '签发与吊销', to: '/my-keys' },
+      { label: '我的 API Key', desc: '创建与停用', to: '/my-keys' },
       { label: 'API Key 爬虫指南', desc: '接入示例与限制', to: '/api-spider' },
       { label: 'AI 工作台', desc: '对话 / 绘画 / 视频', to: '/ai' },
     ],
@@ -131,7 +131,7 @@ const serviceGroups = computed(() => [
     icon: '🎨',
     title: '外观与帮助',
     items: [
-      { label: '模板设置', desc: '作者主页 UI 模板', to: '/author/templates' },
+      { label: '模板设置', desc: '作者主页样式模板', to: '/author/templates' },
       { label: '格式使用文档', desc: 'Markdown / 话本体语法', to: '/docs' },
       { label: '我的精读', desc: '书签与划线批注', to: '/reading' },
     ],

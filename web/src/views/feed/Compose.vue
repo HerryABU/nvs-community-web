@@ -64,7 +64,7 @@
                 </div>
                 <button v-if="images.length < maxImages" class="cp-add" @click="imageInput?.click()">＋</button>
               </div>
-              <div class="cp-hint">支持 Ctrl+V 粘贴图片。最多 {{ maxImages }} 张（后台可调），单张 ≤10MB。</div>
+              <div class="cp-hint">支持 Ctrl+V 粘贴图片。最多 {{ maxImages }} 张，单张不超过 10MB。</div>
             </div>
           </el-form-item>
         </template>
@@ -206,7 +206,7 @@ async function onVideoPick(e: Event) {
     const res = await uploadApi.upload(f);
     videoUrl.value = pickUrl(res);
     videoFile.value = f;
-    if (!videoUrl.value) ElMessage.error('上传失败：未返回地址');
+    if (!videoUrl.value) ElMessage.error('上传失败，请重试');
   } catch (err: any) { ElMessage.error(err?.response?.data?.message || '视频上传失败'); }
   finally { uploading.value = false; }
   // 封面默认取视频画面（不是随机图）。抽帧失败也没关系：服务端有 ffmpeg 会补，没有就留占位。
@@ -300,7 +300,7 @@ async function onAudioPick(e: Event) {
   try {
     const res = await uploadApi.upload(f);
     audioUrl.value = pickUrl(res);
-    if (!audioUrl.value) ElMessage.error('上传失败：未返回地址');
+    if (!audioUrl.value) ElMessage.error('上传失败，请重试');
   } catch (err: any) { ElMessage.error(err?.response?.data?.message || '音频上传失败'); }
   finally { uploading.value = false; }
 }
