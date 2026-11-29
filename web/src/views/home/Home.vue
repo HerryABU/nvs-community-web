@@ -17,6 +17,9 @@
       <!-- ====== 现代首页标头（替代被移除的旧 Hero） ====== -->
       <HomeHeader />
 
+      <!-- ====== 此刻的社区：在线人数 + 跨类型热榜（把各频道串成一个入口） ====== -->
+      <CommunityPulse />
+
       <div class="home-top-bar" v-if="authStore.isLoggedIn">
         <el-button type="primary" size="large" @click="$router.push('/author/editor')">
           <el-icon><Plus /></el-icon> 发布作品
@@ -45,6 +48,7 @@ import { appPrefix } from '@/utils/prefix';
 import HomeSearchResults from '@/components/home/HomeSearchResults.vue';
 import HomeBlocks from '@/components/home/HomeBlocks.vue';
 import HomeHeader from '@/components/home/HomeHeader.vue';
+import CommunityPulse from '@/components/community/CommunityPulse.vue';
 import { Grid, List, Plus } from '@element-plus/icons-vue';
 
 const authStore = useAuthStore();
