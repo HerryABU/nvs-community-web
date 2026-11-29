@@ -151,5 +151,8 @@ func ListAllBlogs(categoryID uint, page, pageSize int) ([]AuthorBlog, int64, err
 }
 
 func IncrementBlogView(id uint) {
-	models.DB.Model(&AuthorBlog{}).Where("id = ?", id).UpdateColumn("view_count", models.DB.Raw("view_count + 1"))
+	// 这里必须用 gorm.Expr：早前误传 models.DB.Raw(...)（一个 *gorm.DB），
+	// 生成的是 compare 表达式而非自增，导致博客浏览量长期只有 0 或 1。
+	models.DB.Model(&AuthorBlog{}).Where("id = ?", id).
+		UpdateColumn("view_count", gorm.Expr("view_count + 1"))
 }

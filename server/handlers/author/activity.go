@@ -6,6 +6,7 @@ import (
 
 	"nvs-server/handlers/hctx"
 	"nvs-server/models"
+	"nvs-server/models/social"
 	"nvs-server/utils/infra"
 
 	"github.com/gin-gonic/gin"
@@ -72,6 +73,12 @@ func UserActivityHeat(c *gin.Context) {
 		uid, since,
 	).Scan(&groupPosts).Error
 	sumRows(merged, groupPosts)
+
+	// 阅读/观看行为（足迹汇总）。热力图此前只统计「发言」，读了一整天书的人
+	// 在日历上是空白，与真实活跃度不符——这里把浏览与停留也并入。
+	for d, n := range social.DailySeries(uid, days) {
+		merged[d] += n
+	}
 
 	// 生成连续日期序列（含 0），便于前端直接渲染日历
 	out := make([]gin.H, 0, days)

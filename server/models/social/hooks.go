@@ -11,6 +11,8 @@ func Models() []interface{} {
 		&Message{},
 		&Rating{},
 		&ReadingNote{},
+		&ViewLog{},
+		&DailyStat{},
 	}
 }
 

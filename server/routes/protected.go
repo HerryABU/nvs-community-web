@@ -30,6 +30,7 @@ import (
 	"nvs-server/handlers/feed"
 	"nvs-server/handlers/follow"
 	"nvs-server/handlers/forum"
+	"nvs-server/handlers/history"
 	"nvs-server/handlers/home"
 	"nvs-server/handlers/media"
 	"nvs-server/handlers/message"
@@ -537,6 +538,14 @@ func registerProtected(r *gin.Engine) {
 		bookshelfGrp.DELETE("/:id", bookshelf.RemoveFromShelf)
 		bookshelfGrp.GET("/check/:id", bookshelf.CheckShelf)
 		bookshelfGrp.POST("/progress", bookshelf.UpdateShelfProgress)
+
+		// ===== 浏览足迹（看过什么 / 看了多久）=====
+		// 埋点：详情页打开与离开时各调一次；查询与清理在个人中心「我的足迹」
+		protected.POST("/track/view", history.TrackView)
+		protected.POST("/track/dwell", history.TrackDwell)
+		protected.GET("/me/history", history.ListMyHistory)
+		protected.DELETE("/me/history/:id", history.DeleteHistoryItem)
+		protected.DELETE("/me/history", history.ClearHistory)
 
 		// ===== 运营位（gap-audit #20 #23）=====
 		protected.POST("/checkin", ops.DoCheckIn)
