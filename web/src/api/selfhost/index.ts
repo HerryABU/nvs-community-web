@@ -233,6 +233,79 @@ export interface IsolationIssue {
   level: 'block' | 'warn';
 }
 
+/** 单项目资源限额（0 = 该维度不限） */
+export interface ProjectLimit {
+  id?: number;
+  project_id: number;
+  daily_up_bytes: number;
+  daily_down_bytes: number;
+  monthly_up_bytes: number;
+  monthly_down_bytes: number;
+  daily_requests: number;
+  max_storage_bytes: number;
+  max_file_count: number;
+  rate_limit_kbps: number;
+  enforce_mode: 'off' | 'warn' | 'block';
+  note: string;
+}
+
+export interface QuotaMeter {
+  key: string;
+  label: string;
+  unit: 'bytes' | 'count';
+  used: number;
+  limit: number;
+  percent: number;
+  exceeded: boolean;
+}
+
+export interface HealthItem {
+  key: 'traffic' | 'data' | 'permission';
+  label: string;
+  status: 'ok' | 'warn' | 'block';
+  message: string;
+}
+
+export interface ProjectHealth {
+  project_id: number;
+  name: string;
+  slug: string;
+  owner_id: number;
+  owner_name: string;
+  language: string;
+  review_status: string;
+  visibility: string;
+  route_enabled: boolean;
+  route_status: string;
+  route_prefix: string;
+  last_error: string;
+  storage_bytes: number;
+  storage_files: number;
+  today_requests: number;
+  today_up: number;
+  today_down: number;
+  month_requests: number;
+  month_up: number;
+  month_down: number;
+  limit: ProjectLimit;
+  meters: QuotaMeter[];
+  items: HealthItem[];
+  status: 'ok' | 'warn' | 'block';
+  issues: number;
+}
+
+export interface HealthSummary {
+  projects: number;
+  ok: number;
+  warn: number;
+  block: number;
+  today_up: number;
+  today_down: number;
+  today_requests: number;
+  storage_used: number;
+  storage_cap: number;
+}
+
 export interface SelfHostGrant {
   id: number;
   project_id: number;
@@ -421,6 +494,18 @@ export const selfhostApi = {
   },
   adminIsolation() {
     return api.get<{ code: number; data: { issues: IsolationIssue[] } }>('/admin/selfhost/isolation');
+  },
+  adminMonitor() {
+    return api.get<{ code: number; data: { items: ProjectHealth[]; summary: HealthSummary } }>('/admin/selfhost/monitor');
+  },
+  adminProjectHealth(id: number) {
+    return api.get<{ code: number; data: { health: ProjectHealth } }>(`/admin/selfhost/monitor/${id}`);
+  },
+  adminSaveLimit(payload: Partial<ProjectLimit>) {
+    return api.put<{ code: number; data: { limit: ProjectLimit } }>('/admin/selfhost/limits', payload);
+  },
+  adminRefreshMonitor() {
+    return api.post<{ code: number }>('/admin/selfhost/monitor-refresh');
   },
   adminConfig() {
     return api.get<{ code: number; data: { source_required: boolean; local_exec: boolean; note: string } }>('/admin/selfhost/config');
