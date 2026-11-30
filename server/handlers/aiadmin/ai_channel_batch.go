@@ -27,16 +27,17 @@ type batchChannelReq struct {
 	BaseURLs []string `json:"base_urls" binding:"required,min=1,max=50"`
 }
 
-// normalizeChannelURLs 归一化并去重，空串丢掉。
-// 与拉取/导入走同一个 aiclient.NormalizeBaseURL，避免「页面上看着是同一条渠道，
-// 但库里带不带尾斜杠不一致」导致批量操作漏行。
+// normalizeChannelURLs 只做「去空白 + 去尾斜杠 + 按小写判重」，**绝不剥 /v1**。
+//
+// 这里曾调用 aiclient.NormalizeBaseURL（会剥掉 /v1），结果匹配条件里只剩
+// https://api.hcnsec.cn，而库里模型存的是带 /v1 的原样 → 批量停用返回成功但
+// models:0，页面状态一直不变。剥 /v1 的活交给 matchChannel 去「扩展变体」，
+// 原样必须保留在 urls 里。
 func normalizeChannelURLs(raw []string) []string {
 	out := make([]string, 0, len(raw))
 	seen := make(map[string]bool, len(raw))
 	for _, u := range raw {
-		n := aiclient.NormalizeBaseURL(strings.TrimSpace(u))
-		// 判重按小写：三张表口径不同，但同一渠道只是大小写差异。
-		// 输出仍保留站长原样，供模型表（保留大小写）查询用。
+		n := strings.TrimRight(strings.TrimSpace(u), "/")
 		key := strings.ToLower(n)
 		if n == "" || seen[key] {
 			continue

@@ -40,7 +40,7 @@ func TestNormalizeChannelURLsAndMatch(t *testing.T) {
 		t.Fatalf("应去重且丢空串，实际 %q", urls)
 	}
 	m := matchChannel(urls)
-	if len(m) != 2 {
+	if len(m) < 2 {
 		t.Fatalf("应同时产出原样与小写两种口径，实际 %q", m)
 	}
 	// matchChannel 必须覆盖归一化后的变体：/v1、尾斜杠、大小写都要能命中
@@ -50,6 +50,27 @@ func TestNormalizeChannelURLsAndMatch(t *testing.T) {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("变体里缺少 %q：%q", want, variants)
 		}
+	}
+
+	// 回归：传带 /v1 的地址时，原样必须保留。此前 normalizeChannelURLs 提前剥了
+	// /v1，导致库里存 https://api.hcnsec.cn/v1 的模型匹配不到，批量停用返回
+	// 成功但 models:0，页面状态一直显示「启用」。
+	src := normalizeChannelURLs([]string{"https://api.hcnsec.cn/v1"})
+	if len(src) != 1 || src[0] != "https://api.hcnsec.cn/v1" {
+		t.Fatalf("normalizeChannelURLs 不应剥掉 /v1：%q", src)
+	}
+	vs := matchChannel(src)
+	hasRaw, hasStripped := false, false
+	for _, v := range vs {
+		if v == "https://api.hcnsec.cn/v1" {
+			hasRaw = true
+		}
+		if v == "https://api.hcnsec.cn" {
+			hasStripped = true
+		}
+	}
+	if !hasRaw || !hasStripped {
+		t.Fatalf("应同时保留原样与剥 /v1 的变体：%q", vs)
 	}
 }
 
