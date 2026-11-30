@@ -37,7 +37,7 @@
         <el-button
           text
           :class="{ 'note-active': myBookmark }"
-          :title="myBookmark ? '已收藏，点击删除书签' : '收藏本章（精读书签）'"
+          :title="myBookmark ? '已收藏，点击删除书签' : '收藏本章'"
           @click="toggleBookmark"
         >
           <el-icon><Star /></el-icon><span class="desktop-only"> {{ myBookmark ? '已书签' : '书签' }}</span>
@@ -52,8 +52,8 @@
           <span class="desktop-only"> 划线</span>
           <span v-if="chapterNotes.length" class="note-count">{{ chapterNotes.length }}</span>
         </el-button>
-        <el-button text title="我的精读（书签+批注）" @click="$router.push('/reading')">
-          <el-icon><Collection /></el-icon><span class="desktop-only"> 精读</span>
+        <el-button text title="我的笔记（书签与批注）" @click="$router.push('/reading')">
+          <el-icon><Collection /></el-icon><span class="desktop-only"> 笔记</span>
         </el-button>
         <!-- 语音朗读（gap-audit #18）：服务端合成，产物落站内 uploads -->
         <el-dropdown trigger="click" @command="ttsEngineCommand">
@@ -281,7 +281,7 @@
         </el-form-item>
         <el-form-item label="可见性">
           <el-switch v-model="bookmarkPublic" active-text="公开" inactive-text="私密" />
-          <span class="note-hint">公开书签会展示在作品页/精读广场</span>
+          <span class="note-hint">公开书签会展示在作品页和笔记广场</span>
         </el-form-item>
       </el-form>
       <template #footer>

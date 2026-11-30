@@ -7,7 +7,7 @@
         <div class="forum-actions">
           <el-button v-if="isModerator" size="small" @click="openMuteManage">禁言管理</el-button>
           <el-button type="primary" @click="openComposer" v-if="authStore.isLoggedIn && !locked">
-            发布新帖
+            发新帖
           </el-button>
           <router-link v-else-if="!authStore.loading && !locked" to="/login" class="login-link">登录后即可发帖</router-link>
         </div>
@@ -126,14 +126,14 @@
             </div>
           </div>
         </div>
-        <el-empty v-if="threads.length === 0" description="暂无帖子" />
+        <el-empty v-if="threads.length === 0" description="还没有帖子，来发第一帖" />
       </div>
 
       <!-- 发帖区：贴吧式底部编辑器。
            不再用弹窗——写帖时还能看到上面的楼层，标题和正文也能一次看全。 -->
       <div v-if="showNewThread" id="thread-composer" class="tb-composer">
         <div class="tb-composer-head">
-          <span class="tb-composer-title">发表新主题</span>
+          <span class="tb-composer-title">发表新帖</span>
           <span class="tb-composer-tip">在「{{ forum.name }}」发帖，请遵守版规</span>
           <el-button text size="small" class="tb-collapse" @click="showNewThread = false">收起</el-button>
         </div>

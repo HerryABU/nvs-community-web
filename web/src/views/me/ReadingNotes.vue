@@ -1,7 +1,7 @@
 <template>
   <div class="reading-page">
     <div class="reading-header">
-      <h2>📚 我的精读</h2>
+      <h2>📚 我的笔记</h2>
       <div class="reading-filters">
         <el-radio-group v-model="filter" size="small" @change="load">
           <el-radio-button label="all">全部</el-radio-button>
@@ -11,7 +11,7 @@
       </div>
     </div>
 
-    <el-empty v-if="!loading && !list.length" description="还没有精读记录，去阅读时点「书签」或选中文字「批注」吧" />
+    <el-empty v-if="!loading && !list.length" description="还没有笔记。读书时点「书签」收藏章节，或选中文字写「批注」" />
 
     <div v-else class="reading-list">
       <div v-for="n in filteredList" :key="n.id" class="reading-item" @click="openNote(n)">
@@ -73,7 +73,7 @@ async function load(append = false) {
       else { list.value = d.list || []; page.value = 1; }
       total.value = Number(d.total) || 0;
     }
-  } catch { ElMessage.error('加载精读失败'); }
+  } catch { ElMessage.error('笔记没能加载出来，请刷新重试'); }
   finally { loading.value = false; loadingMore.value = false; }
 }
 
@@ -93,7 +93,7 @@ async function setPrivate(n: ReadingNote) {
 
 async function removeNote(n: ReadingNote) {
   try {
-    await ElMessageBox.confirm('确定删除这条精读记录？', '确认删除', { type: 'warning' });
+    await ElMessageBox.confirm('确定删除这条笔记？', '确认删除', { type: 'warning' });
     await readingApi.remove(n.id);
     list.value = list.value.filter((x) => x.id !== n.id);
     total.value = Math.max(0, total.value - 1);

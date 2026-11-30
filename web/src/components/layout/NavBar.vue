@@ -296,7 +296,7 @@
         <div class="mnav-item" @click="mnavGo('/feed/compose')"><span class="mnav-emoji">✨</span> 发布动态</div>
         <div class="mnav-item" @click="mnavGo('/author')"><el-icon><HomeFilled /></el-icon> 作者工作台</div>
         <div class="mnav-item" @click="mnavGo('/ai')"><el-icon><MagicStick /></el-icon> AI 工作台</div>
-        <div class="mnav-item" @click="mnavGo('/reading')"><el-icon><Notebook /></el-icon> 精读笔记</div>
+        <div class="mnav-item" @click="mnavGo('/reading')"><el-icon><Notebook /></el-icon> 阅读笔记</div>
         <div v-if="checkinEnabled" class="mnav-item" @click="doCheckin">
           <span class="mnav-emoji">📅</span> {{ checkinDone ? '今日已签到' : '每日签到' }}
         </div>

@@ -133,7 +133,7 @@ const serviceGroups = computed(() => [
     items: [
       { label: '模板设置', desc: '作者主页样式模板', to: '/author/templates' },
       { label: '格式使用文档', desc: 'Markdown / 话本体语法', to: '/docs' },
-      { label: '我的精读', desc: '书签与划线批注', to: '/reading' },
+      { label: '我的笔记', desc: '书签与划线批注', to: '/reading' },
     ],
   },
 ]);
