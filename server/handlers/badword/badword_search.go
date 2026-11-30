@@ -470,20 +470,22 @@ func badwordSearchSnippets(ctx context.Context, m *ai.AiModel, apiKey, path, que
 
 // attachNativeSearch 给请求挂上「模型原生联网」参数（Path 2）。
 //
-// 不同厂商的联网检索开关不一样，这里按兼容性组合两个都带上：
-//   - web_search_options：OpenAI 的 *-search-preview 系列
-//   - tools: [{"type":"web_search"}]：一部分中转/自建网关
+// 只发标准 OpenAI 字段 web_search_options。此前还顺手塞了
+// tools:[{"type":"web_search"},{"type":"web_search_preview"}]，但这俩是 Responses API
+// 的类型，Chat Completions 的上游 schema 只认 function，会直接 422：
 //
-// 两者都是可选字段；上游不认时会在 Complete 报错，由调用方降级重试。
+//	tools[0].type: unknown variant `web_search`, expected `function`
+//
+// 而降级判断当时又不认「unknown variant」，结果整段接口 500。
+//
+// 少数中转网关确实吃 web_search 这个 tool，但让它们走不通标准字段是特例；
+// 统一先发标准字段，上游不认时由 isUnsupportedSearchParamError 降级重试。
 func attachNativeSearch(req *aiclient.ChatRequest, m *ai.AiModel) {
 	if req == nil || m == nil || !m.SearchNative {
 		return
 	}
 	req.WebSearchOptions = map[string]interface{}{"search_context_size": "medium"}
-	req.Tools = []map[string]interface{}{
-		{"type": "web_search"},
-		{"type": "web_search_preview"},
-	}
+	req.Tools = nil
 }
 
 // isUnsupportedSearchParamError 判断上游错误是不是「不认联网检索参数」。
@@ -497,6 +499,9 @@ func isUnsupportedSearchParamError(err error) bool {
 		"web_search_options",
 		"unrecognized request argument",
 		"unknown parameter",
+		"unknown variant", // 422 tools[0].type: unknown variant `web_search`, expected `function`
+		"tools[0].type",
+		"failed to deserialize the json body",
 		"unsupported parameter",
 		"unsupported value",
 		"invalid parameter",

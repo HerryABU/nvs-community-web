@@ -166,7 +166,8 @@ func TestAttachNativeSearch(t *testing.T) {
 		t.Fatalf("nil 模型不应挂联网参数")
 	}
 
-	// 支持的模型：两种参数都带上
+	// 支持的模型：只带标准联网参数，绝不能塞 Responses API 的 tool 类型。
+	// /chat/completions 的 tools[] 只认 function；发 web_search 会被上游 422 拒绝。
 	m := &ai.AiModel{ModelID: "x"}
 	m.SearchNative = true
 	req2 := &aiclient.ChatRequest{}
@@ -174,8 +175,8 @@ func TestAttachNativeSearch(t *testing.T) {
 	if req2.WebSearchOptions == nil {
 		t.Fatalf("应带上 web_search_options")
 	}
-	if len(req2.Tools) == 0 {
-		t.Fatalf("应带上 tools")
+	if len(req2.Tools) != 0 {
+		t.Fatalf("chat/completions 不应带 Responses API 的联网 tools: %+v", req2.Tools)
 	}
 }
 
@@ -185,6 +186,8 @@ func TestIsUnsupportedSearchParamError(t *testing.T) {
 		"上游返回 400：Unrecognized request argument supplied: web_search_options",
 		"unknown parameter: tools",
 		"unsupported parameter: web_search_options",
+		// 线上真实 422：Chat Completions 的 tools[] 只认 function
+		"上游返回 422：Failed to deserialize the JSON body into the target type: tools[0].type: unknown variant `web_search`, expected `function`",
 	}
 	for _, s := range yes {
 		if !isUnsupportedSearchParamError(errString(s)) {
