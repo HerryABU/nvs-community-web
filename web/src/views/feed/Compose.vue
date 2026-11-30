@@ -4,7 +4,7 @@
       <h2>发布内容</h2>
       <el-radio-group v-model="kind" size="small">
         <el-radio-button value="video">短视频</el-radio-button>
-        <el-radio-button value="micro">微文（可贴图）</el-radio-button>
+        <el-radio-button value="micro">图文（可贴图）</el-radio-button>
         <el-radio-button value="music">音乐</el-radio-button>
       </el-radio-group>
     </div>
@@ -97,7 +97,7 @@
         <el-form-item v-if="kind === 'micro'" label="投票">
           <div class="cp-poll">
             <div class="cp-poll-head">
-              <span class="cp-poll-tip">想问读者一个问题？勾选后随微文一起发布</span>
+              <span class="cp-poll-tip">想问读者一个问题？勾选后随这条图文一起发布</span>
               <el-switch v-model="pollOn" />
             </div>
             <div v-if="pollOn" class="cp-poll-body">
@@ -395,7 +395,7 @@ async function publish() {
           options: pollOptions.value.map((x) => x.trim()).filter(Boolean),
         });
       } catch (pe: any) {
-        ElMessage.warning(pe?.response?.data?.message || '微文已发布，但投票没创建成功');
+        ElMessage.warning(pe?.response?.data?.message || '内容已发布，但投票没创建成功');
       }
     }
     ElMessage.success('发布成功');

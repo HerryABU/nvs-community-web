@@ -55,10 +55,10 @@
           <el-switch v-model="vipEnabled" active-text="开启" inactive-text="关闭" />
           <span class="hint-text">关闭后，作者无法申请 VIP 付费功能</span>
         </el-form-item>
-        <el-form-item label="微文图片上限">
+        <el-form-item label="单篇图片上限">
           <el-input-number v-model="maxMicroImages" :min="1" :max="50" />
           <el-button size="small" style="margin-left: 8px" :loading="savingFeedConfig" @click="saveFeedConfig">保存</el-button>
-          <span class="hint-text">一篇微文最多能传几张图，默认 20 张（1~50 张），发布页会自动按这里限制</span>
+          <span class="hint-text">一篇图文最多能传几张图，默认 20 张（1~50 张），发布页会自动按这里限制</span>
         </el-form-item>
         <SectionHeader
           title="联网备案"
@@ -147,7 +147,7 @@ async function saveFeedConfig() {
   try {
     const r = await feedApi.setConfig(maxMicroImages.value);
     maxMicroImages.value = r.data?.data?.max_micro_images || maxMicroImages.value;
-    ElMessage.success('微文图片上限已保存');
+    ElMessage.success('图片上限已保存');
   } catch (e: any) { ElMessage.error(e?.response?.data?.message || '保存失败'); }
   finally { savingFeedConfig.value = false; }
 }

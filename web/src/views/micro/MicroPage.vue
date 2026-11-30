@@ -2,10 +2,10 @@
   <div class="micro-page">
     <header class="mp-head">
       <div>
-        <h1>微文</h1>
+        <h1>图文动态</h1>
         <p>文字 + 贴图的短文频道，独立于视频与图片流</p>
       </div>
-      <el-button size="small" type="primary" @click="$router.push('/feed/compose?kind=micro')">＋ 写微文</el-button>
+      <el-button size="small" type="primary" @click="$router.push('/feed/compose?kind=micro')">＋ 写图文</el-button>
     </header>
 
     <div v-loading="loading" class="mp-list">
@@ -39,7 +39,7 @@
       </article>
     </div>
 
-    <el-empty v-if="!loading && posts.length === 0" description="还没有微文，去写一篇吧" :image-size="80" />
+    <el-empty v-if="!loading && posts.length === 0" description="还没有图文，去写一篇吧" :image-size="80" />
     <div v-if="hasMore && !loading" class="mp-more">
       <el-button size="small" @click="loadMore">加载更多</el-button>
     </div>

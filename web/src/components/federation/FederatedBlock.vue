@@ -50,7 +50,7 @@ const props = withDefaults(
 );
 
 const kindLabels: Record<string, string> = {
-  novel: '小说', blog: '博客', forum: '论坛', micro: '微文', subculture: '亚文化',
+  novel: '小说', blog: '博客', forum: '论坛', micro: '图文', subculture: '亚文化',
 };
 const kindLabel = computed(() => kindLabels[props.kind] || '作品');
 
