@@ -244,6 +244,14 @@ export const adminApi = {
     return api.post(`/admin/reports/${id}/handle`, data);
   },
 
+  // 内容处置申诉
+  getAppeals(status?: string) {
+    return api.get('/admin/appeals', { params: status ? { status } : undefined });
+  },
+  handleAppeal(id: number, data: { status: string; verdict: string }) {
+    return api.post(`/admin/appeals/${id}/handle`, data);
+  },
+
   // HTML 内容审查
   getHtmlReviews(params?: { status?: string; type?: string }) {
     return api.get('/admin/html-reviews', { params });

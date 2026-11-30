@@ -81,6 +81,7 @@ export const adminMenuCategories: AdminMenuCategory[] = [
       { title: '心理危机干预', desc: '独立模块：高危观察期用户 · AI 干预报告 · 热线与判定提示词', path: '/admin/crisis', icon: Sunny, color: 'var(--gradient-blue)' },
       { title: '舆情守卫', desc: '评论区话题条件拦截：同一句话在亚文化下只标注、在性别/政治议题下才拦；词表每日自动更新', path: '/admin/sentiment', icon: ChatLineRound, color: 'var(--gradient-purple)' },
       { title: '举报处理', desc: '审核举报、删除违规内容', path: '/admin/reports', icon: Warning, color: 'var(--gradient-accent)' },
+      { title: '申诉复核', desc: '复核用户对内容处置的异议', path: '/admin/appeals', icon: Warning, color: 'var(--gradient-amber)' },
       { title: '违禁词库', desc: '标记/删除/替换 · 关键词+正则双模式', path: '/admin/badwords', icon: Warning, color: 'var(--gradient-danger)' },
       { title: '内容封禁', desc: '小说/章节封禁 · 记录176原因 · 可解封', path: '/admin/ban', icon: Lock, color: 'var(--gradient-danger)' },
       { title: '内容留证', desc: 'softdel 回收站 · 删除/封禁可追溯', path: '/admin/softdel', icon: Box, color: 'var(--gradient-purple)' },

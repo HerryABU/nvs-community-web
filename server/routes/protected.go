@@ -462,6 +462,9 @@ func registerProtected(r *gin.Engine) {
 		// 举报
 		protected.POST("/reports", admingov.CreateReport)
 		protected.GET("/reports/mine", admingov.ListMyReports)
+		// 内容处置申诉
+		protected.POST("/appeals", admingov.CreateAppeal)
+		protected.GET("/me/appeals", admingov.ListMyAppeals)
 		// 收益
 		protected.GET("/author/earnings", adminsite.GetEarnings)
 		protected.POST("/author/withdraw", adminsite.RequestWithdraw)

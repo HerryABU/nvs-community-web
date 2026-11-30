@@ -91,6 +91,9 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.POST("/vip-applications/:id/approve", adminsite.ApproveVip)
 		adminGrp.GET("/reports", admingov.ListReports)
 		adminGrp.POST("/reports/:id/handle", admingov.HandleReport)
+		// 内容处置申诉复核
+		adminGrp.GET("/appeals", admingov.ListAppeals)
+		adminGrp.POST("/appeals/:id/handle", admingov.HandleAppeal)
 		// AI 内容审核中枢
 		adminGrp.GET("/moderation/config", moderation.GetModerationConfig)
 		adminGrp.PUT("/moderation/config", moderation.SaveModerationConfig)

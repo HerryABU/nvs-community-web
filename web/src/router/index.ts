@@ -421,6 +421,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/admin/appeals',
+      name: 'admin-appeals',
+      component: () => import('@/views/admin/content/AdminAppeals.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
       path: '/admin/html-review',
       name: 'admin-html-review',
       component: () => import('@/views/admin/content/AdminHtmlReview.vue'),
@@ -922,6 +928,7 @@ const router = createRouter({
         { path: 'decorate', name: 'me-decorate', component: () => import('@/views/me/MeDecorate.vue') },
         { path: 'bookshelf', name: 'me-bookshelf', component: () => import('@/views/me/Bookshelf.vue') },
         { path: 'history', name: 'me-history', component: () => import('@/views/me/MeHistory.vue') },
+        { path: 'appeals', name: 'me-appeals', component: () => import('@/views/me/MeAppeals.vue') },
         { path: 'follows', name: 'me-follows', component: () => import('@/views/me/Follows.vue') },
       ],
     },

@@ -12,6 +12,7 @@ func Models() []interface{} {
 		&FederatedNovel{},
 		&FederatedSite{},
 		&Report{},
+		&Appeal{},
 		&VipApplication{},
 		&WithdrawalRequest{},
 		&ZoneAccessLog{},
