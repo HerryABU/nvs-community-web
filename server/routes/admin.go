@@ -531,6 +531,10 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.GET("/bad-words/export", badword.ExportBadWords)
 		adminGrp.POST("/bad-words/import", badword.ImportBadWords)
 		adminGrp.POST("/bad-words/search-augment", badword.SearchAugmentBadWords)
+		// 违禁词批量操作：按分类建组、批量改动作/分类/启停、批量删除
+		adminGrp.POST("/bad-words/batch-update", badword.BatchUpdateBadWords)
+		adminGrp.POST("/bad-words/batch-delete", badword.BatchDeleteBadWords)
+		adminGrp.GET("/bad-words/groups", badword.ListBadWordGroups)
 		// 违禁词标记待审（mark 动作命中记录，管理员确认/放行）
 		adminGrp.GET("/bad-word-flags", badword.ListBadWordFlags)
 		adminGrp.PUT("/bad-word-flags/:id", badword.HandleBadWordFlag)
