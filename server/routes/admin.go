@@ -348,6 +348,9 @@ func registerAdminArea(r *gin.Engine) {
 		// 模型统计：按渠道 / 模型 / 厂商聚合调用量、tokens、代扣与成功率
 		adminGrp.GET("/ai/usage-stats", aiadmin.AdminAiUsageStats)
 		// 渠道监控：临时输入令牌 + 用户 ID 探一次余额/连通性/最近扣费（不落库）
+		// 渠道批量删除/停用：一次处理该地址下的模型 + 账号 + 卡密，避免留孤儿凭据
+		adminGrp.POST("/ai/channels/batch-delete", aiadmin.BatchDeleteAiChannels)
+		adminGrp.POST("/ai/channels/batch-toggle", aiadmin.BatchToggleAiChannels)
 		adminGrp.POST("/ai/channel-monitor", aiadmin.AdminAiChannelMonitor)
 		// 渠道账户凭据（nap_/sk_ 加密入库）：保存一次，之后监控与「拉取模型」都不用再粘贴
 		adminGrp.GET("/ai/channel-accounts", aiadmin.AdminListChannelAccounts)
