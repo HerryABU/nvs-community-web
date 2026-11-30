@@ -74,9 +74,9 @@ func Create(c *gin.Context) {
 		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
-	in.Content = sanitize(in.Content)
-	in.Title = sanitize(in.Title)
 	in.Tags = sanitize(in.Tags)
+	in.Content = sanitize(in.Content, in.Tags)
+	in.Title = sanitize(in.Title, in.Tags)
 	p, err := feed.CreatePost(uid, feed.PostInput{
 		Kind: in.Kind, Title: in.Title, Content: in.Content,
 		VideoURL: normalizeUploadURL(in.VideoURL), AudioURL: normalizeUploadURL(in.AudioURL), CoverURL: normalizeUploadURL(in.CoverURL),
@@ -117,7 +117,7 @@ func Update(c *gin.Context) {
 		return
 	}
 	p, err := feed.UpdatePost(uid, parseUint(c.Param("id")), feed.PostInput{
-		Kind: in.Kind, Title: sanitize(in.Title), Content: sanitize(in.Content),
+		Kind: in.Kind, Title: sanitize(in.Title, in.Tags), Content: sanitize(in.Content, in.Tags),
 		VideoURL: normalizeUploadURL(in.VideoURL), AudioURL: normalizeUploadURL(in.AudioURL), CoverURL: normalizeUploadURL(in.CoverURL),
 		Images: normalizeImages(in.Images), Tags: sanitize(in.Tags), Duration: in.Duration, Status: in.Status,
 	})
@@ -273,9 +273,11 @@ func parseUint(s string) uint {
 	return uint(n)
 }
 
-func sanitize(s string) string {
+// sanitize 净化正文。tags 是可选的话题信号（图文/短视频/音乐的动态标签），
+// 用于话题维度的违禁词判定——例如饭圈语境下的黑话。
+func sanitize(s string, tags ...string) string {
 	s = strings.TrimSpace(security.SanitizeUserContent(s))
-	s, _ = badword.ProcessBadWords(s, "feed")
+	s, _ = badword.ProcessBadWordsWithTopics(s, "feed", tags...)
 	return s
 }
 

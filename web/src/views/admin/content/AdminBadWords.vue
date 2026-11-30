@@ -242,8 +242,18 @@
             <el-checkbox value="comment">评论</el-checkbox>
             <el-checkbox value="forum">论坛</el-checkbox>
             <el-checkbox value="blog">博客</el-checkbox>
+            <el-checkbox value="feed">动态</el-checkbox>
           </el-checkbox-group>
-          <div class="hint-text">不选或全选 = 全部内容生效。</div>
+          <div class="hint-text">不选或全选模块 = 全部内容生效。</div>
+        </el-form-item>
+        <el-form-item label="话题范围">
+          <el-checkbox-group v-model="form.scopeList">
+            <el-checkbox value="topic:二次元区">二次元区</el-checkbox>
+            <el-checkbox value="topic:二次元同人区">二次元同人区</el-checkbox>
+            <el-checkbox value="topic:政治文学区">键政 / 政治文学区</el-checkbox>
+            <el-checkbox value="topic:饭圈">饭圈</el-checkbox>
+          </el-checkbox-group>
+          <div class="hint-text">只在勾选的话题语境下生效——用于「饭圈 / 键政征用正常词」这类同一词不同语境的场景。与模块范围同时勾选时，命中任一即生效。</div>
         </el-form-item>
         <el-form-item label="启用">
           <el-switch v-model="form.enabled" />
@@ -629,12 +639,16 @@ function switchToFlags() {
   loadFlags();
 }
 
+const ALL_MODULE_SCOPES = ['chapter', 'comment', 'forum', 'blog', 'feed'];
 function scopeToForm(row: any) {
-  if (!row.scope || row.scope === 'all') return ['chapter', 'comment', 'forum', 'blog'];
+  if (!row.scope || row.scope === 'all') return [...ALL_MODULE_SCOPES];
   return (row.scope || '').split(',').filter(Boolean);
 }
 function formToScope(list: string[]) {
-  if (!list.length || list.length === 4) return 'all';
+  const topics = list.filter((s) => s.startsWith('topic:'));
+  const modules = list.filter((s) => !s.startsWith('topic:'));
+  // 只有模块全选且没勾话题才算 all；带话题时必须显式保存
+  if (topics.length === 0 && (modules.length === 0 || modules.length === ALL_MODULE_SCOPES.length)) return 'all';
   return list.join(',');
 }
 
@@ -775,7 +789,11 @@ function actionLabel(a?: string) {
   return map[a || 'mark'] || a || '标记';
 }
 function scopeLabel(s: string) {
-  const map: Record<string, string> = { chapter: '章节', comment: '评论', forum: '论坛', blog: '博客' };
+  const map: Record<string, string> = {
+    chapter: '章节', comment: '评论', forum: '论坛', blog: '博客', feed: '动态',
+    'topic:二次元区': '二次元', 'topic:二次元同人区': '二次元同人',
+    'topic:政治文学区': '键政', 'topic:饭圈': '饭圈',
+  };
   return map[s] || s;
 }
 function contentTypeLabel(t: string) {

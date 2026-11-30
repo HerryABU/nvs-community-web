@@ -176,7 +176,7 @@ func CreateThread(c *gin.Context) {
 	}
 
 	raw := security.SanitizeUserContent(req.Content)
-	cleaned, badHits := badword.ProcessBadWords(raw, "forum")
+	cleaned, badHits := badword.ProcessBadWordsWithTopics(raw, "forum", badword.ForumTopicSignals(uint(forumID))...)
 
 	// 内容风控闸门（编码混淆 / PII / 异常外链）：block 拒绝发布并上报
 	if d := contentguard.GuardText(cleaned, "forum"); d.Action != "allow" {
@@ -330,7 +330,7 @@ func CreatePost(c *gin.Context) {
 	}
 
 	raw := security.SanitizeUserContent(req.Content)
-	cleaned, badHits := badword.ProcessBadWords(raw, "forum")
+	cleaned, badHits := badword.ProcessBadWordsWithTopics(raw, "forum", badword.ForumTopicSignals(thread.ForumID)...)
 
 	// 内容风控闸门（编码混淆 / PII / 异常外链）：block 拒绝发布并上报
 	if d := contentguard.GuardText(cleaned, "forum"); d.Action != "allow" {

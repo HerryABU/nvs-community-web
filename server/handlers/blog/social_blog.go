@@ -272,9 +272,9 @@ func CreateBlog(c *gin.Context) {
 		return
 	}
 
-	// 净化内容（XSS + 违禁词库）
+	// 净化内容（XSS + 违禁词库 + 话题维度：作者填的 #话题 决定黑话语境）
 	raw := security.SanitizeUserContent(req.Content)
-	content, badHits := badword.ProcessBadWords(raw, "blog")
+	content, badHits := badword.ProcessBadWordsWithTopics(raw, "blog", req.Topics...)
 	title := security.SanitizePlainText(req.Title)
 	summary := security.SanitizePlainText(req.Summary)
 
@@ -529,7 +529,7 @@ func UpdateBlog(c *gin.Context) {
 		content := security.SanitizeUserContent(req.Content)
 		raw := content
 		var badHits []security.BadWordHit
-		content, badHits = badword.ProcessBadWords(raw, "blog")
+		content, badHits = badword.ProcessBadWordsWithTopics(raw, "blog", req.Topics...)
 		{
 			path := ""
 			if blog.ContentPath != "" {
