@@ -7,14 +7,14 @@
           <h2>AI 小说写作工作台</h2>
           <p>引子锚定 → 拆成独立细节 → 逐细节与 AI 微调 → 输出成稿。参考 Scriverse / NovelForge / 织叙的专业创作台。</p>
         </div>
-        <el-button type="primary" :icon="Plus" @click="openCreate">新建工程</el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreate">新建项目</el-button>
       </div>
       <div v-if="loading" class="awx-list__state">加载中…</div>
       <div v-else-if="projects.length === 0" class="awx-list__empty">
         <div class="awx-list__art">✍️</div>
-        <h3>还没有写作工程</h3>
+        <h3>还没有写作项目</h3>
         <p>从一个话题开始，让 AI 帮你铺开整个世界。</p>
-        <el-button type="primary" :icon="Plus" @click="openCreate">新建第一个工程</el-button>
+        <el-button type="primary" :icon="Plus" @click="openCreate">新建第一个项目</el-button>
       </div>
       <div v-else class="awx-list__grid">
         <div v-for="p in projects" :key="p.id" class="awx-proj" @click="openProject(p.id)">
@@ -94,10 +94,10 @@
       />
     </div>
 
-    <!-- 新建工程 -->
-    <el-dialog v-model="createVisible" title="新建 AI 写作工程" width="480px">
+    <!-- 新建项目 -->
+    <el-dialog v-model="createVisible" title="新建 AI 写作项目" width="480px">
       <el-form :model="createForm" label-width="90px">
-        <el-form-item label="工程名称" required>
+        <el-form-item label="项目名称" required>
           <el-input ref="createTitleRef" v-model="createForm.title" placeholder="如《画中梦》" maxlength="80" @keyup.enter="confirmCreate" />
         </el-form-item>
         <el-form-item label="引子 / 话题">
@@ -191,7 +191,7 @@ async function loadList() {
   try {
     const res = await authorAiApi.list();
     if (res.data.code === 0) projects.value = res.data.data || [];
-  } catch { ElMessage.error('加载工程列表失败'); }
+  } catch { ElMessage.error('项目列表没能加载出来，请刷新重试'); }
   finally { loading.value = false; }
 }
 
@@ -202,7 +202,7 @@ function openCreate() {
 }
 
 async function confirmCreate() {
-  if (!createForm.title.trim()) { ElMessage.warning('请填写工程名称'); return; }
+  if (!createForm.title.trim()) { ElMessage.warning('请填写项目名称'); return; }
   creating.value = true;
   try {
     const res = await authorAiApi.create({
@@ -215,7 +215,7 @@ async function confirmCreate() {
       await loadList();
       await openProject(res.data.data.id);
     }
-  } catch { ElMessage.error('新建工程失败'); }
+  } catch { ElMessage.error('新建项目失败'); }
   finally { creating.value = false; }
 }
 
@@ -228,7 +228,7 @@ async function openProject(id: number) {
     await Promise.all([loadDetails(), loadChapters(), checkTimeline()]);
     // 工程 id 进入路径：/ai-write/123/overview
     router.replace(`/ai-write/${id}/overview`);
-  } catch { ElMessage.error('打开工程失败'); }
+  } catch { ElMessage.error('打不开这个项目，请重试'); }
 }
 
 // 深链恢复：/ai-write/123/style 刷新后自动打开工程并保持所在内部页
@@ -261,7 +261,7 @@ function backToList() {
 }
 
 async function removeProject(id: number) {
-  try { await ElMessageBox.confirm('确认删除该写作工程？', '提示', { type: 'warning' }); } catch { return; }
+  try { await ElMessageBox.confirm('确认删除这个写作项目？', '提示', { type: 'warning' }); } catch { return; }
   try { await authorAiApi.remove(id); ElMessage.success('已删除'); await loadList(); }
   catch { ElMessage.error('删除失败'); }
 }
@@ -480,7 +480,7 @@ async function checkTimeline() {
 
 async function publishNovel() {
   if (!current.value) return;
-  try { await ElMessageBox.confirm('把当前工程生成一部小说（草稿），之后可在普通编辑器继续创作。', '生成小说', { type: 'info' }); } catch { return; }
+  try { await ElMessageBox.confirm('把当前项目生成一部小说（草稿），之后可在普通编辑器继续创作。', '生成小说', { type: 'info' }); } catch { return; }
   publishing.value = true;
   try {
     const res = await authorAiApi.publish(current.value.id);

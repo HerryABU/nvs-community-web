@@ -2,7 +2,7 @@
   <aside class="aws">
     <!-- 作品头 -->
     <div class="aws-head">
-      <button class="aws-back" title="返回工程列表" @click="$emit('back')">←</button>
+      <button class="aws-back" title="返回项目列表" @click="$emit('back')">←</button>
       <div class="aws-head__text">
         <div class="aws-title" :title="project.title">{{ project.title }}</div>
         <div class="aws-sub">{{ styleLabel }}</div>
