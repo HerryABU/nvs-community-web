@@ -2,6 +2,7 @@ package aiadmin
 
 import (
 	"encoding/json"
+	"log"
 	"nvs-server/handlers/admincommon"
 	"nvs-server/utils/infra"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 
 	"nvs-server/aiapi"
 	"nvs-server/aiapi/vendor"
+	"nvs-server/aiclient"
 	"nvs-server/models"
 
 	"github.com/gin-gonic/gin"
@@ -72,6 +74,8 @@ func AdminImportAiModels(c *gin.Context) {
 		req.APIKey = savedChannelKeyFor(req.BaseURL)
 	}
 	created := 0
+	skipped := 0 // 已存在，按 (归一化地址, 模型 ID) 判重
+	failed := 0  // 落库失败，记日志不中断整批
 	for _, it := range req.Items {
 		category := it.Category
 		if category == "" {
@@ -117,12 +121,27 @@ func AdminImportAiModels(c *gin.Context) {
 				m.PriceCall = cp.PriceCall
 			}
 		}
+		// 判重：同一地址 + 同一模型 ID 已存在就跳过。此前没有判重，
+		// 站长从同一个渠道反复拉取会把模型堆成几十条重复记录，列表和计费都对不上。
+		// 地址按归一化口径比较，避免 /v1 与不带 /v1 被当成两条渠道重复导入。
+		base := aiclient.NormalizeBaseURL(req.BaseURL)
+		var exists int64
+		models.DB.Model(&aim.AiModel{}).
+			Where("model_id = ?", it.RawID).
+			Where("base_url IN ?", []string{req.BaseURL, base, strings.ToLower(base)}).
+			Count(&exists)
+		if exists > 0 {
+			skipped++
+			continue
+		}
 		if err := aim.CreateAiModel(m, req.APIKey); err != nil {
+			failed++
+			log.Printf("[ai-import] 导入模型 %s 失败: %v", it.RawID, err)
 			continue
 		}
 		created++
 	}
-	infra.Success(c, gin.H{"created": created})
+	infra.Success(c, gin.H{"created": created, "skipped": skipped, "failed": failed})
 }
 
 // AdminSetModelVisibility POST /api/admin/ai/models/:id/visibility

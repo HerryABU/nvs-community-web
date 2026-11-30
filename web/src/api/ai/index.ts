@@ -234,7 +234,10 @@ export const aiApi = {
   },
   /** POST /api/admin/ai/models/import —— 批量导入勾选的模型（默认对用户隐藏，由站长按需开放） */
   importModels(data: { base_url: string; api_key?: string; channel: string; items: ProviderModelImportItem[] }) {
-    return api.post<{ code: number; data: { created: number } }>('/admin/ai/models/import', data);
+    return api.post<{ code: number; data: { created: number; skipped?: number; failed?: number } }>(
+      '/admin/ai/models/import',
+      data,
+    );
   },
 
   // 管理端：免费 AI 额度（平台默认 + 按人覆盖）
