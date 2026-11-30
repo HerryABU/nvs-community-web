@@ -202,16 +202,25 @@ func mustJSONStr(s []string) string {
 
 // savedChannelKeyFor 取该渠道加密保存的密钥（优先 sk_ 模型密钥，其次 nap_ 账户令牌）。
 // 只用于「拉取/导入模型」这类需要 Bearer 的调用；解出来的明文不落日志、不回传。
+// savedChannelKeyFor 拉取/导入时补密钥：站长在渠道里已经存过就不用重复粘贴。
+//
+// 回退顺序：渠道账号的 sk 模型密钥 → 账号访问令牌 → 卡密池里按权重选中的可用 key。
+// 此前漏了卡密池这一支，导致「在卡密池加了 key，点拉取还是说密钥无效」，
+// 而实际上同一 base_url 下已经存在可用密钥。
 func savedChannelKeyFor(baseURL string) string {
 	acc, err := aihub.GetAiChannelAccount(baseURL)
-	if err != nil {
-		return ""
+	if err == nil && acc != nil {
+		if mk, e := acc.DecryptModelKey(); e == nil && mk != "" {
+			return mk
+		}
+		if t, e := acc.DecryptAccessToken(); e == nil && t != "" {
+			return t
+		}
 	}
-	if mk, e := acc.DecryptModelKey(); e == nil && mk != "" {
-		return mk
-	}
-	if t, e := acc.DecryptAccessToken(); e == nil {
-		return t
+	if k := aihub.PickAiChannelKey(baseURL); k != nil {
+		if plain, e := aihub.DecryptAiChannelKey(k); e == nil && plain != "" {
+			return plain
+		}
 	}
 	return ""
 }

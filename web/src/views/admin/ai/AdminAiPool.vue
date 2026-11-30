@@ -2045,6 +2045,9 @@ async function doPull() {
       if (!pullList.value.length) {
         pullError.value = '该渠道未返回任何模型（可能是地址错误、密钥无效，或上游不支持 /models 端点）';
       }
+    } else {
+      // 后端明确返回失败时也要显示，否则弹窗看起来只是「没反应」
+      pullError.value = res.data?.message || '拉取失败，请检查上游地址和密钥';
     }
   } catch (e: any) {
     pullError.value = e?.response?.data?.message || '拉取失败';
