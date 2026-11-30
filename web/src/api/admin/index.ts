@@ -375,6 +375,17 @@ export const adminApi = {
   importBadWords(data: any[]) {
     return api.post('/admin/bad-words/import', data);
   },
+  // 批量改动作 / 分类 / 启停（只传要改的字段，不传的不动）
+  batchUpdateBadWords(data: { ids: number[]; action?: string; category?: string; enabled?: boolean }) {
+    return api.post('/admin/bad-words/batch-update', data);
+  },
+  batchDeleteBadWords(ids: number[]) {
+    return api.post('/admin/bad-words/batch-delete', { ids });
+  },
+  // 按分类建组：同一分类下的词视为一组
+  getBadWordGroups() {
+    return api.get<{ code: number; data: { groups: { name: string; count: number }[] } }>('/admin/bad-words/groups');
+  },
   // 联网检索补充违禁词（AI 检索当下高风险/新出现的违禁词与变体，解析后导入待审）
   // search_mode: auto(默认，按可用性自动降级) / endpoint(走 /search 检索) / native(模型原生联网) / prompt(不联网)
   //

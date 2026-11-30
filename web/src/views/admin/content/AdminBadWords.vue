@@ -24,7 +24,30 @@
             <el-button size="small" type="warning" plain @click="switchToFlags"><el-icon><Warning /></el-icon> 待审列表（{{ pendingCount }}）</el-button>
           </div>
 
-          <el-table :data="words" v-loading="loading" style="width: 100%">
+          <!-- 分组筛选 + 批量操作：同一分类的词就是一个组（如「赌博」），
+               选中整组后一次改动作，不必逐条点开 -->
+          <div class="admin-toolbar" style="flex-wrap: wrap; gap: 8px">
+            <el-select v-model="groupFilter" size="small" clearable filterable allow-create placeholder="按分组（分类）筛选" style="width: 180px">
+              <el-option v-for="g in groups" :key="g.name" :label="`${g.name}（${g.count}）`" :value="g.name" />
+            </el-select>
+            <template v-if="selectedWords.length">
+              <span class="muted small">已选 {{ selectedWords.length }} 条</span>
+              <el-select v-model="batchAction" size="small" placeholder="批量改动作" style="width: 130px">
+                <el-option label="标记" value="mark" />
+                <el-option label="删除" value="delete" />
+                <el-option label="替换" value="replace" />
+              </el-select>
+              <el-select v-model="batchCategory" size="small" filterable allow-create default-first-option placeholder="批量归类" style="width: 150px">
+                <el-option v-for="c in presetCategories" :key="c" :label="c" :value="c" />
+              </el-select>
+              <el-button size="small" type="primary" plain :loading="batchLoading" @click="applyBatchUpdate">应用批量修改</el-button>
+              <el-button size="small" type="danger" plain @click="applyBatchDelete">批量删除</el-button>
+            </template>
+          </div>
+
+          <el-table :data="pagedWords" v-loading="loading" style="width: 100%"
+            @selection-change="onWordSelection">
+            <el-table-column type="selection" width="44" />
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column prop="name" label="规则名称" min-width="130" />
             <el-table-column label="匹配方式" width="90">
@@ -78,6 +101,18 @@
             </el-table-column>
             <template #empty><EmptyState icon="📭" text="暂无违禁词" description="点击「新增违禁词」添加" /></template>
           </el-table>
+          <!-- 规则太多时全铺一页很难找，前端本地分页（数据本来就是全量拉取） -->
+          <div style="margin-top: 12px; display: flex; justify-content: flex-end">
+            <el-pagination
+              layout="prev, pager, next, total, sizes"
+              :total="filteredWords.length"
+              :page-sizes="[20, 50, 100, 200]"
+              :page-size="wordPageSize"
+              :current-page="wordPage"
+              @current-change="wordPage = $event"
+              @size-change="(s: number) => { wordPageSize = s; wordPage = 1 }"
+            />
+          </div>
         </el-tab-pane>
 
         <!-- ═══════════ Tab 2: 标记待审 ═══════════ -->
@@ -328,7 +363,7 @@
               <div class="hint-text">「自动」按可用性降级：/search 检索 → 模型原生联网 → 不联网（只用自己的知识）。</div>
             </el-form-item>
             <el-form-item label="侧重方向">
-              <el-select v-model="searchForm.focus" size="default" style="width: 100%">
+              <el-select v-model="searchForm.focus" size="default" filterable allow-create default-first-option placeholder="选择或输入侧重方向" style="width: 100%">
                 <el-option v-for="f in searchFocusOptions" :key="f" :label="f" :value="f" />
               </el-select>
             </el-form-item>
@@ -374,7 +409,7 @@
               </el-select>
             </el-form-item>
             <el-form-item label="侧重方向">
-              <el-select v-model="manualFocus" size="default" style="width: 100%">
+              <el-select v-model="manualFocus" size="default" filterable allow-create default-first-option placeholder="选择或输入侧重方向" style="width: 100%">
                 <el-option v-for="f in searchFocusOptions" :key="f" :label="f" :value="f" />
               </el-select>
             </el-form-item>
@@ -402,7 +437,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { Plus, Search, Refresh, Warning, Download, Upload, MagicStick } from '@element-plus/icons-vue';
 import AdminHeader from '@/components/admin/AdminHeader.vue';
 import { adminApi } from '@/api/admin';
@@ -462,11 +497,83 @@ const testing = ref(false);
 const testForm = reactive({ match_type: 'literal', pattern: '', action: 'mark', replacement: '', text: '' });
 const testResult = ref<any>(null);
 
+// ── 分组 / 分页 / 批量操作 ──
+const groups = ref<{ name: string; count: number }[]>([]);
+const groupFilter = ref('');
+const wordPage = ref(1);
+const wordPageSize = ref(20);
+const selectedWords = ref<any[]>([]);
+const batchAction = ref('');
+const batchCategory = ref('');
+const batchLoading = ref(false);
+
+const filteredWords = computed(() => {
+  const g = groupFilter.value.trim();
+  return g ? words.value.filter((w: any) => (w.category || '未分类') === g) : words.value;
+});
+const pagedWords = computed(() => {
+  const start = (wordPage.value - 1) * wordPageSize.value;
+  return filteredWords.value.slice(start, start + wordPageSize.value);
+});
+
+function onWordSelection(rows: any[]) {
+  selectedWords.value = rows || [];
+}
+
+async function loadGroups() {
+  try {
+    const res = await adminApi.getBadWordGroups();
+    groups.value = res.data.data?.groups || [];
+  } catch { /* ignore */ }
+}
+
+async function applyBatchUpdate() {
+  const ids = selectedWords.value.map((w: any) => w.id).filter(Boolean);
+  if (!ids.length) { ElMessage.warning('请先勾选要修改的违禁词'); return; }
+  if (!batchAction.value && !batchCategory.value) { ElMessage.warning('请选择动作或分类'); return; }
+  batchLoading.value = true;
+  try {
+    const payload: any = { ids };
+    if (batchAction.value) payload.action = batchAction.value;
+    if (batchCategory.value) payload.category = batchCategory.value;
+    const res = await adminApi.batchUpdateBadWords(payload);
+    ElMessage.success(`已修改 ${res.data.data?.updated ?? ids.length} 条`);
+    batchAction.value = '';
+    batchCategory.value = '';
+    selectedWords.value = [];
+    await Promise.all([loadWords(), loadGroups()]);
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '批量修改失败');
+  } finally {
+    batchLoading.value = false;
+  }
+}
+
+async function applyBatchDelete() {
+  const ids = selectedWords.value.map((w: any) => w.id).filter(Boolean);
+  if (!ids.length) { ElMessage.warning('请先勾选要删除的违禁词'); return; }
+  try {
+    await ElMessageBox.confirm(`将删除选中的 ${ids.length} 条违禁词规则，此操作不可恢复。`, '确认批量删除', {
+      type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消',
+    });
+  } catch { return; }
+  try {
+    const res = await adminApi.batchDeleteBadWords(ids);
+    ElMessage.success(`已删除 ${res.data.data?.deleted ?? ids.length} 条`);
+    selectedWords.value = [];
+    await Promise.all([loadWords(), loadGroups()]);
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '批量删除失败');
+  }
+}
+
 async function loadWords() {
   loading.value = true;
   try {
     const res = await adminApi.getBadWords();
     words.value = res.data.data || [];
+    // 筛选/删除后当前页可能越界，拉回最后一页
+    if ((wordPage.value - 1) * wordPageSize.value >= words.value.length) wordPage.value = 1;
   } catch { /* ignore */ }
   loading.value = false;
 }
@@ -584,7 +691,7 @@ async function removeWord(row: any) {
     await ElMessageBox.confirm(`确定要删除违禁词「${row.name}」吗？`, '确认删除', { type: 'warning' });
     await adminApi.deleteBadWord(row.id);
     ElMessage.success('已删除');
-    await loadWords();
+    await Promise.all([loadWords(), loadGroups()]);
   } catch { /* cancelled */ }
 }
 
@@ -828,6 +935,7 @@ async function doManualImport() {
 
 onMounted(() => {
   loadWords();
+  loadGroups();
   loadPendingCount();
 });
 </script>
