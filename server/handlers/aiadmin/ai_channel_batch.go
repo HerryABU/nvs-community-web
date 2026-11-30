@@ -47,24 +47,20 @@ func normalizeChannelURLs(raw []string) []string {
 	return out
 }
 
-// lowerURLs 给卡密池/账号用：这两张表存的是小写地址（normalizeChannelURL /
-// normalizeAccountBase 都转小写），模型表则保留站长输入原样。
-// 批量操作必须按各自口径查，否则带大写字母的渠道会「模型删了、卡密还在」。
-func lowerURLs(urls []string) []string {
-	out := make([]string, 0, len(urls))
-	for _, u := range urls {
-		out = append(out, strings.ToLower(u))
-	}
-	return out
-}
-
 // matchChannel 生成兼容大小写的查询条件：同时匹配原样与小写，
 // 一张表里两种口径混存时也不会漏。
 func matchChannel(urls []string) []string {
-	seen := make(map[string]bool, len(urls)*2)
-	out := make([]string, 0, len(urls)*2)
+	seen := make(map[string]bool, len(urls)*4)
+	out := make([]string, 0, len(urls)*4)
 	for _, u := range urls {
-		for _, v := range []string{u, strings.ToLower(u)} {
+		// 同一个上游常被存成多个变体：带不带尾斜杠、带不带 /v1、大小写不同。
+		// 页面上「https://api.deepseek.com/」和「https://api.deepseek.com/v1」看起来
+		// 是两条渠道，实际是同一个地址；勾选任意一条都应覆盖全部变体。
+		variants := []string{u, strings.ToLower(u)}
+		if n := aiclient.NormalizeBaseURL(u); n != "" {
+			variants = append(variants, n, strings.ToLower(n))
+		}
+		for _, v := range variants {
 			if !seen[v] {
 				seen[v] = true
 				out = append(out, v)
@@ -128,7 +124,7 @@ func BatchDeleteAiChannels(c *gin.Context) {
 	counts["accounts"] = len(accounts)
 
 	// 卡密池：用 map 更新删除标记由 GORM 的 Delete 负责；这里直接按地址硬删
-	res := models.DB.Where("base_url IN ?", lowerURLs(urls)).Delete(&aihub.AiChannelKey{})
+	res := models.DB.Where("base_url IN ?", matchChannel(urls)).Delete(&aihub.AiChannelKey{})
 	if res.Error != nil {
 		infra.InternalError(c, "删除卡密失败")
 		return
@@ -184,7 +180,7 @@ func BatchToggleAiChannels(c *gin.Context) {
 	} else {
 		counts["accounts"] = r.RowsAffected
 	}
-	if r := models.DB.Model(&aihub.AiChannelKey{}).Where("base_url IN ?", lowerURLs(urls)).Updates(fields); r.Error != nil {
+	if r := models.DB.Model(&aihub.AiChannelKey{}).Where("base_url IN ?", matchChannel(urls)).Updates(fields); r.Error != nil {
 		infra.InternalError(c, "更新卡密状态失败")
 		return
 	} else {

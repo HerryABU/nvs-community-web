@@ -2,6 +2,7 @@ package aiadmin
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,10 +43,13 @@ func TestNormalizeChannelURLsAndMatch(t *testing.T) {
 	if len(m) != 2 {
 		t.Fatalf("应同时产出原样与小写两种口径，实际 %q", m)
 	}
-	lower := lowerURLs(urls)
-	// NormalizeBaseURL 会把 /v1 剥掉（与拉取/导入同口径），小写化只动大小写
-	if len(lower) != 1 || lower[0] != "https://api.example.com" {
-		t.Fatalf("小写口径不对：%q", lower)
+	// matchChannel 必须覆盖归一化后的变体：/v1、尾斜杠、大小写都要能命中
+	variants := matchChannel(urls)
+	joined := strings.Join(variants, "|")
+	for _, want := range []string{"https://API.Example.com", "https://api.example.com"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("变体里缺少 %q：%q", want, variants)
+		}
 	}
 }
 
@@ -73,7 +77,7 @@ func TestBatchToggleWritesFalse(t *testing.T) {
 			return models.DB.Model(&aihub.AiChannelAccount{}).Where("base_url IN ?", matchChannel(urls)).Updates(fields).RowsAffected
 		}},
 		{"卡密", func() int64 {
-			return models.DB.Model(&aihub.AiChannelKey{}).Where("base_url IN ?", lowerURLs(urls)).Updates(fields).RowsAffected
+			return models.DB.Model(&aihub.AiChannelKey{}).Where("base_url IN ?", matchChannel(urls)).Updates(fields).RowsAffected
 		}},
 	} {
 		if n := tc.run(); n != 1 {
@@ -108,7 +112,7 @@ func TestBatchDeleteClearsAllThreeTables(t *testing.T) {
 	if err := models.DB.Where("base_url IN ?", matchChannel(urls)).Delete(&aihub.AiChannelAccount{}).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := models.DB.Where("base_url IN ?", lowerURLs(urls)).Delete(&aihub.AiChannelKey{}).Error; err != nil {
+	if err := models.DB.Where("base_url IN ?", matchChannel(urls)).Delete(&aihub.AiChannelKey{}).Error; err != nil {
 		t.Fatal(err)
 	}
 

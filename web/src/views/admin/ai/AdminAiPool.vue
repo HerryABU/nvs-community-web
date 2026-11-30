@@ -152,6 +152,15 @@
           <el-table-column type="selection" width="46" reserve-selection />
           <el-table-column prop="base_url" label="上游地址" min-width="280" show-overflow-tooltip />
           <el-table-column prop="models" label="模型数" width="90" />
+          <!-- 状态直接取自模型：整条渠道下所有模型都停用才算停用。
+               批量启停会同时改模型/账号/卡密，这里只反映用户最关心的「能不能调模型」。 -->
+          <el-table-column label="状态" width="110">
+            <template #default="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'info'" size="small" effect="plain">
+                {{ row.enabled ? '启用' : '已停用' }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <!-- 只按「有没有配置密钥」显示：卡密池的逐渠道可用数要点开才有，
                之前这里引用了不存在的 keyStats，导致每行渲染都抛 TypeError（表格静默出错） -->
           <el-table-column label="密钥来源" width="110">
@@ -160,8 +169,11 @@
               <el-tag v-else size="small" type="danger">未配置</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="250">
+          <el-table-column label="操作" width="290">
             <template #default="{ row }">
+              <el-button link size="small" :type="row.enabled ? 'warning' : 'success'" @click="batchToggleChannels(!row.enabled, row.aliases)">
+                {{ row.enabled ? '停用' : '启用' }}
+              </el-button>
               <el-button link size="small" type="primary" @click="openChannelKeys(row.base_url)">卡密池</el-button>
               <!-- 渠道内直接监控：地址自动带过去，站长只需填令牌与用户 ID -->
               <el-button link size="small" @click="openMonitor(row.base_url)">监控</el-button>
@@ -1236,15 +1248,35 @@ watch(
 
 // ---------- 按渠道视图（从已有模型聚合出渠道列表，不额外请求） ----------
 const channelGroups = computed(() => {
-  const map = new Map<string, { base_url: string; models: number; hasKey: boolean }>();
+  type ChannelGroup = {
+    base_url: string;
+    /** 该组下所有原始地址，传给后端批量接口时一起带上，避免只命中其中一条 */
+    aliases: string[];
+    models: number;
+    enabledModels: number;
+    hasKey: boolean;
+    /** 该渠道下所有模型都停用才算停用；只要有一个启用，渠道就还能用 */
+    enabled: boolean;
+  };
+  const map = new Map<string, ChannelGroup>();
   for (const m of models.value) {
-    const k = (m.base_url || '').trim() || '(未配置上游)';
-    if (!map.has(k)) map.set(k, { base_url: k, models: 0, hasKey: false });
+    const raw = (m.base_url || '').trim() || '(未配置上游)';
+    // 同一个上游常被存成多条（带不带 /v1、带不带尾斜杠），
+    // 例如 https://api.deepseek.com/ 与 https://api.deepseek.com/v1 实为一条渠道。
+    // 按小写去尾斜杠 + 剥 /v1 合并展示，否则后台列表凭空多出重复渠道。
+    const k = raw.replace(/\/+$/, '').replace(/\/v1$/i, '').toLowerCase();
+    if (!map.has(k)) {
+      map.set(k, { base_url: raw, aliases: [], models: 0, enabledModels: 0, hasKey: false, enabled: false });
+    }
     const g = map.get(k)!;
+    if (!g.aliases.includes(raw)) g.aliases.push(raw);
     g.models += 1;
+    if (m.enabled) g.enabledModels += 1;
     if ((m as any).has_api_key) g.hasKey = true;
   }
-  return [...map.values()].sort((a, b) => b.models - a.models);
+  const list = [...map.values()];
+  for (const g of list) g.enabled = g.enabledModels > 0;
+  return list.sort((a, b) => b.models - a.models);
 });
 
 // ---------- 渠道批量操作 ----------
@@ -1258,8 +1290,10 @@ function clearChannelSelection() {
   selectedChannels.value = [];
 }
 
-async function batchToggleChannels(enabled: boolean) {
-  const urls = selectedChannels.value.map((r) => r.base_url).filter(Boolean);
+async function batchToggleChannels(enabled: boolean, explicitUrls?: string[]) {
+  // 不传地址就用当前勾选；传了地址就是表格行内的单条启停（不必先勾选）
+  // aliases 包含同一渠道的所有原始写法（/v1、尾斜杠等），否则只处理其中一条
+  const urls = (explicitUrls ?? selectedChannels.value.flatMap((r: any) => (r.aliases?.length ? r.aliases : [r.base_url]))).filter(Boolean);
   if (!urls.length) {
     ElMessage.warning('请先勾选要操作的渠道');
     return;
@@ -1268,7 +1302,7 @@ async function batchToggleChannels(enabled: boolean) {
     const res = await channelBatchApi.toggle(urls, enabled);
     if (res.data.code === 0) {
       ElMessage.success(res.data.data?.message || `已${enabled ? '启用' : '停用'} ${urls.length} 条渠道`);
-      clearChannelSelection();
+      if (!explicitUrls) clearChannelSelection();
       await loadModels();
     } else {
       ElMessage.error(res.data?.message || '操作失败，请重试');
@@ -1279,7 +1313,7 @@ async function batchToggleChannels(enabled: boolean) {
 }
 
 async function batchDeleteChannels() {
-  const urls = selectedChannels.value.map((r) => r.base_url).filter(Boolean);
+  const urls = selectedChannels.value.flatMap((r: any) => (r.aliases?.length ? r.aliases : [r.base_url])).filter(Boolean);
   if (!urls.length) {
     ElMessage.warning('请先勾选要删除的渠道');
     return;
@@ -2156,9 +2190,18 @@ async function doImport() {
       })),
     });
     if (res.data.code === 0) {
-      ElMessage.success(`已导入 ${res.data.data.created} 个模型（默认对用户隐藏，到密钥池补密钥并开放可见性）`);
+      const d = res.data.data || { created: 0 };
+      const detail = [`新增 ${d.created}`];
+      if (d.skipped) detail.push(`跳过 ${d.skipped} 个已存在`);
+      if (d.failed) detail.push(`${d.failed} 个失败（已记服务端日志）`);
+      ElMessage.success(d.created > 0
+        ? `已导入：${detail.join('，')}。新模型默认隐藏，到密钥池补密钥并开放可见性`
+        : `没有新增模型（${detail.join('，')}）`);
       pullDialogVisible.value = false;
       await loadModels();
+    } else {
+      // 与 doPull 同样的问题：后端明确返回失败时不能静默，否则弹窗像没反应
+      ElMessage.error(res.data?.message || '导入失败，请检查地址与密钥');
     }
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '导入失败');
