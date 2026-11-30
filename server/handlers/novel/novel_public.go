@@ -18,6 +18,7 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 	"gorm.io/gorm"
 	"nvs-server/models/blog"
+	"nvs-server/models/feed"
 	searchm "nvs-server/models/search"
 	softdel "nvs-server/models/softdel"
 )
@@ -240,14 +241,39 @@ func UnifiedSearch(c *gin.Context) {
 		Where("(name LIKE ? OR description LIKE ?) AND is_public = ?", like, like, true).
 		Order("thread_count DESC").Limit(limit).Find(&forums)
 
+	// 8) 帖子：标题 / 正文（只搜公开且已过审、非加密非敏感区的版块，
+	//    与首页「最新帖」同一套可见性判定，避免搜出本该进不去的内容）
+	var threads []models.Thread
+	models.DB.Model(&models.Thread{}).
+		Joins("JOIN forums ON forums.id = threads.forum_id").
+		Where("forums.password_hash = ? AND forums.review_status = ?", "", "approved").
+		Where("forums.type != ? OR forums.is_public = ?", "custom", true).
+		Where("forums.type != ?", "sensitive").
+		Where("forums.deleted_at IS NULL").
+		Where("(threads.title LIKE ? OR threads.content LIKE ?)", like, like).
+		Preload("User").Preload("Forum").
+		Order("threads.created_at DESC").Limit(limit).Find(&threads)
+	for i := range threads {
+		if threads[i].User != nil {
+			threads[i].User.Email = ""
+		}
+	}
+
+	// 9) 动态：正文 / 标题 / 标签（只看已发布的）
+	var posts []feed.Post
+	models.DB.Model(&feed.Post{}).Where("status = ?", "published").
+		Where("(content LIKE ? OR title LIKE ? OR tags LIKE ?)", like, like, like).
+		Order("created_at DESC").Limit(limit).Find(&posts)
+
 	// 搜索埋点（F9：搜索热词主入口；粗略命中数 = 各分区结果条数之和）
 	hitCount := len(novels) + len(authors) + len(blogs) + len(htmls) +
-		len(categories) + len(topics) + len(forums)
+		len(categories) + len(topics) + len(forums) + len(threads) + len(posts)
 	searchm.RecordSearchQuery(q, hctx.CurrentUserID(c), "unified", hitCount)
 
 	infra.Success(c, gin.H{
 		"q": q, "novels": novels, "authors": authors, "blogs": blogs, "htmls": htmls,
 		"categories": categories, "topics": topics, "forums": forums,
+		"threads": threads, "posts": posts,
 	})
 }
 
