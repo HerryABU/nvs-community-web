@@ -134,14 +134,22 @@
       <div v-show="at('config', 'channel')" class="admin-panel" style="margin-top:16px">
         <SectionHeader title="按渠道" subtitle="同一个上游地址下的模型共用一份密钥与余额；先看渠道，再决定拉什么" :icon="'🏢'" gradient="teal" />
         <div class="table-toolbar">
-          <span class="muted small">共 {{ channelGroups.length }} 条渠道 · {{ models.length }} 个模型</span>
+          <span class="muted small">
+            共 {{ channelGroups.length }} 条渠道 · {{ models.length }} 个模型
+            <template v-if="selectedChannels.length"> · 已选 {{ selectedChannels.length }} 条</template>
+          </span>
           <span>
+            <el-button v-if="selectedChannels.length" @click="batchToggleChannels(false)">批量停用</el-button>
+            <el-button v-if="selectedChannels.length" @click="batchToggleChannels(true)">批量启用</el-button>
+            <el-button v-if="selectedChannels.length" type="danger" plain @click="batchDeleteChannels">批量删除</el-button>
             <el-button @click="openMonitor()">临时监控</el-button>
             <el-button :loading="chLoading" @click="openChannels">渠道余额</el-button>
             <el-button type="primary" @click="openPull"><span class="btn-emoji">🔌</span>新增渠道并拉取</el-button>
           </span>
         </div>
-        <el-table v-if="channelGroups.length" :data="channelGroups" style="width:100%" size="small">
+        <el-table v-if="channelGroups.length" ref="channelTableRef" :data="channelGroups" style="width:100%" size="small"
+          row-key="base_url" @selection-change="onChannelSelection">
+          <el-table-column type="selection" width="46" reserve-selection />
           <el-table-column prop="base_url" label="上游地址" min-width="280" show-overflow-tooltip />
           <el-table-column prop="models" label="模型数" width="90" />
           <!-- 只按「有没有配置密钥」显示：卡密池的逐渠道可用数要点开才有，
@@ -1114,7 +1122,7 @@ import { MagicStick, Plus } from '@element-plus/icons-vue';
 import AdminHeader from '@/components/admin/AdminHeader.vue';
 import SectionHeader from '@/components/common/SectionHeader.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
-import { aiApi, channelAccountApi, type AdminAiModel, type AiModelPreset, type AiVendor, type AiCategoryPrice, type AiVendorMatrixEntry, type ProviderModelSuggestion, type AdminChannelReport, type CostRateSetting, type AiChannelAccount } from '@/api/ai';
+import { aiApi, channelAccountApi, channelBatchApi, type AdminAiModel, type AiModelPreset, type AiVendor, type AiCategoryPrice, type AiVendorMatrixEntry, type ProviderModelSuggestion, type AdminChannelReport, type CostRateSetting, type AiChannelAccount } from '@/api/ai';
 import { adminApi } from '@/api/admin';
 import StateBlock from '@/components/common/StateBlock.vue';
 
@@ -1238,6 +1246,67 @@ const channelGroups = computed(() => {
   }
   return [...map.values()].sort((a, b) => b.models - a.models);
 });
+
+// ---------- 渠道批量操作 ----------
+const channelTableRef = ref<any>(null);
+const selectedChannels = ref<{ base_url: string }[]>([]);
+function onChannelSelection(rows: { base_url: string }[]) {
+  selectedChannels.value = rows || [];
+}
+function clearChannelSelection() {
+  channelTableRef.value?.clearSelection();
+  selectedChannels.value = [];
+}
+
+async function batchToggleChannels(enabled: boolean) {
+  const urls = selectedChannels.value.map((r) => r.base_url).filter(Boolean);
+  if (!urls.length) {
+    ElMessage.warning('请先勾选要操作的渠道');
+    return;
+  }
+  try {
+    const res = await channelBatchApi.toggle(urls, enabled);
+    if (res.data.code === 0) {
+      ElMessage.success(res.data.data?.message || `已${enabled ? '启用' : '停用'} ${urls.length} 条渠道`);
+      clearChannelSelection();
+      await loadModels();
+    } else {
+      ElMessage.error(res.data?.message || '操作失败，请重试');
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '操作失败，请重试');
+  }
+}
+
+async function batchDeleteChannels() {
+  const urls = selectedChannels.value.map((r) => r.base_url).filter(Boolean);
+  if (!urls.length) {
+    ElMessage.warning('请先勾选要删除的渠道');
+    return;
+  }
+  try {
+    // 硬删不可恢复，且会连带删掉模型、账号与卡密 —— 必须二次确认并把后果说清
+    await ElMessageBox.confirm(
+      `将删除选中的 ${urls.length} 条渠道，以及这些地址下的全部模型、保存的凭据和卡密池。此操作不可恢复。`,
+      '确认批量删除渠道',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' },
+    );
+  } catch {
+    return;
+  }
+  try {
+    const res = await channelBatchApi.remove(urls);
+    if (res.data.code === 0) {
+      ElMessage.success(res.data.data?.message || `已删除 ${urls.length} 条渠道`);
+      clearChannelSelection();
+      await loadModels();
+    } else {
+      ElMessage.error(res.data?.message || '删除失败，请重试');
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '删除失败，请重试');
+  }
+}
 
 // ---------- 模型统计 ----------
 const statsDim = computed<L2>(() => (level2.value === 'model' || level2.value === 'vendor' ? level2.value : 'channel'));

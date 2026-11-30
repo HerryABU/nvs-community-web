@@ -692,3 +692,21 @@ export const channelAccountApi = {
   list: () => api.get<{ code: number; data: { list: AiChannelAccount[] } }>('/admin/ai/channel-accounts'),
   remove: (id: number) => api.delete(`/admin/ai/channel-account/${id}`),
 };
+
+/** 渠道批量操作：按上游地址一次处理模型 + 账号 + 卡密三张表 */
+export const channelBatchApi = {
+  /** 删除所选渠道（不可恢复，调用方必须二次确认） */
+  remove(baseUrls: string[]) {
+    return api.post<{ code: number; data: { deleted: number; detail: Record<string, number>; message: string } }>(
+      '/admin/ai/channels/batch-delete',
+      { base_urls: baseUrls },
+    );
+  },
+  /** 批量启用/停用所选渠道 */
+  toggle(baseUrls: string[], enabled: boolean) {
+    return api.post<{ code: number; data: { updated: number; detail: Record<string, number>; message: string } }>(
+      '/admin/ai/channels/batch-toggle',
+      { base_urls: baseUrls, enabled },
+    );
+  },
+};
