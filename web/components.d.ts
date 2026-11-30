@@ -44,6 +44,7 @@ declare module 'vue' {
     BlockCarousel: typeof import('./src/components/home/BlockCarousel.vue')['default']
     BlockCustom: typeof import('./src/components/home/BlockCustom.vue')['default']
     BlockFeatureThemes: typeof import('./src/components/home/BlockFeatureThemes.vue')['default']
+    BlockFeed: typeof import('./src/components/home/BlockFeed.vue')['default']
     BlockForums: typeof import('./src/components/home/BlockForums.vue')['default']
     BlockLinks: typeof import('./src/components/home/BlockLinks.vue')['default']
     BlockModules: typeof import('./src/components/home/BlockModules.vue')['default']

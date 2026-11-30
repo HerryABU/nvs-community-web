@@ -25,7 +25,9 @@ const props = defineProps<{
 const appStore = useAppStore();
 const { homeModule } = storeToRefs(appStore);
 
-const MODULE_ALL = ['novels', 'blogs', 'forums'] as const;
+// 首页默认把这五类内容都摆出来：只摆小说/博客/论坛时，动态和帖子只能从导航
+// 单独进去，读者在首页根本看不到社区里正在发生什么。
+const MODULE_ALL = ['novels', 'blogs', 'forums', 'threads', 'feed'] as const;
 
 const parsed = computed(() => {
   try {

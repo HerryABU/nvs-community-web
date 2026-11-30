@@ -73,6 +73,7 @@ export const HOME_BLOCK_TYPES: { type: string; name: string; desc: string }[] = 
   { type: 'feature_themes', name: '精选博客主题', desc: '推流作者自选高级主题的博客主页卡片' },
   { type: 'forums', name: '版块大厅', desc: '论坛版块卡片列表' },
   { type: 'threads', name: '最新帖', desc: '全站公开论坛的最新讨论帖' },
+  { type: 'feed', name: '最新动态', desc: '图文 / 短视频 / 音乐混排的动态流（可设条数）' },
   { type: 'custom', name: '自定义 HTML', desc: '管理员自定义 HTML 片段（服务端消毒）' },
   { type: 'links', name: '链接组', desc: '快捷链接按钮组' },
 ];

@@ -19,6 +19,7 @@
         <BlockForums v-else-if="b.type === 'forums'" :title="b.title" :config="b.config" />
         <!-- 最新帖 -->
         <BlockThreads v-else-if="b.type === 'threads'" :title="b.title" :config="b.config" />
+        <BlockFeed v-else-if="b.type === 'feed'" :title="b.title" :config="b.config" />
         <!-- 自定义 HTML（服务端已消毒） -->
         <BlockCustom v-else-if="b.type === 'custom'" :title="b.title" :config="b.config" />
         <!-- 链接组 -->
@@ -48,6 +49,7 @@ import BlockModules from '@/components/home/BlockModules.vue';
 import BlockBlogs from '@/components/home/BlockBlogs.vue';
 import BlockForums from '@/components/home/BlockForums.vue';
 import BlockThreads from '@/components/home/BlockThreads.vue';
+import BlockFeed from '@/components/home/BlockFeed.vue';
 import BlockCustom from '@/components/home/BlockCustom.vue';
 import BlockLinks from '@/components/home/BlockLinks.vue';
 import BlockCarousel from '@/components/home/BlockCarousel.vue';

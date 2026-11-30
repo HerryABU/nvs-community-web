@@ -69,8 +69,9 @@ import { ArrowRight } from '@element-plus/icons-vue';
 import { novelApi } from '@/api/novel';
 import api from '@/api/index';
 import NovelCard from '@/components/novel/NovelCard.vue';
+import { postPath, POST_KIND_LABEL } from '@/utils/feedRoute';
 
-type ModuleType = 'novels' | 'blogs' | 'forums';
+type ModuleType = 'novels' | 'blogs' | 'forums' | 'threads' | 'feed';
 
 const props = defineProps<{ module: ModuleType; featured?: boolean }>();
 const router = useRouter();
@@ -96,6 +97,16 @@ const metaMap: Record<
     emptyTitle: '还没有版块', emptyHint: '版块是讨论的起点，站长可以在后台创建。',
     emptyAction: '去论坛看看',
   },
+  threads: {
+    title: '最新帖子', icon: '🗣️', more: '/forums',
+    emptyTitle: '还没有人发帖', emptyHint: '第一个开口的人，往往能带起一整轮讨论。',
+    emptyAction: '去发一帖',
+  },
+  feed: {
+    title: '大家的动态', icon: '✨', more: '/feed',
+    emptyTitle: '还没有动态', emptyHint: '随手发一句、一张图，都能让别人看见你。',
+    emptyAction: '发条动态',
+  },
 };
 const meta = computed(() => metaMap[props.module]);
 
@@ -107,8 +118,8 @@ const isEmpty = computed(() => items.value.length === 0);
 
 /** 空态按钮：新站引导用户去"能产生内容"的地方 */
 function goEmptyAction() {
-  if (props.module === 'novels') return router.push('/author/editor');
-  if (props.module === 'blogs') return router.push('/author/editor');
+  if (props.module === 'novels' || props.module === 'blogs') return router.push('/author/editor');
+  if (props.module === 'feed') return router.push('/feed/compose');
   return router.push('/forums');
 }
 
@@ -131,12 +142,29 @@ function normalize(list: any[], module: ModuleType): any[] {
         to: `/blogs/${r.id}`,
       };
     }
-    // forums
+    if (module === 'threads') {
+      return {
+        id: r.id,
+        title: r.title || '未命名',
+        subtitle: [r.user?.nickname || r.user?.username, r.forum?.name].filter(Boolean).join(' · ') || '—',
+        to: `/thread/${r.id}`,
+      };
+    }
+    if (module === 'feed') {
+      return {
+        id: r.id,
+        title: r.content ? String(r.content).replace(/\s+/g, ' ').slice(0, 60) : '（无正文）',
+        subtitle:
+          [r.author?.nickname || r.author?.username, POST_KIND_LABEL[r.kind] || ''].filter(Boolean).join(' · ') || '—',
+        to: postPath(r),
+      };
+    }
+    // forums：详情路由是 /forum/:id（单数），写成 /forums/:id 点进去打不开
     return {
       id: r.id,
       title: r.name || r.title || '未命名',
       subtitle: r.description ? String(r.description).slice(0, 40) : (r.type || ''),
-      to: `/forums/${r.id}`,
+      to: `/forum/${r.id}`,
     };
   });
 }
@@ -150,6 +178,12 @@ async function load() {
       list = res.data?.data?.list || [];
     } else if (props.module === 'blogs') {
       const res = await api.get('/blogs', { params: { page: 1, page_size: 6 } });
+      list = res.data?.data?.list || [];
+    } else if (props.module === 'threads') {
+      const res = await api.get('/threads/latest', { params: { limit: props.featured ? 8 : 6 } });
+      list = res.data?.data || [];
+    } else if (props.module === 'feed') {
+      const res = await api.get('/feed', { params: { page: 1, page_size: props.featured ? 8 : 6 } });
       list = res.data?.data?.list || [];
     } else {
       const res = await api.get('/forums');

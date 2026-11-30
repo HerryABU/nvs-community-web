@@ -147,10 +147,10 @@ func hp(t, title, config string, enabled bool) HomeBlock {
 func HomeBlockPresets() []HomeBlockPreset {
 	return []HomeBlockPreset{
 		{
-			Key: "mixed", Name: "混合一条龙", Desc: "小说/博客/论坛同页混排，信息最全（默认）",
+			Key: "mixed", Name: "混合一条龙", Desc: "小说/博客/论坛/帖子/动态同页混排，信息最全（默认）",
 			Blocks: []HomeBlock{
 				hp(HomeBlockNotice, "", `{"max_items":3}`, true),
-				hp(HomeBlockModules, "", `{"modules":["novels","blogs","forums"],"featured_first":true}`, true),
+				hp(HomeBlockModules, "", `{"modules":["novels","blogs","forums","threads","feed"],"featured_first":true}`, true),
 			},
 		},
 		{
