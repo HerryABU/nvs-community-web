@@ -81,8 +81,15 @@
           <el-input-number v-model="form.sort_order" :min="0" :max="9999" />
           <span class="form-hint">数值越小越靠前</span>
         </el-form-item>
-        <el-form-item label="配置 (JSON)">
-          <el-input v-model="form.config" type="textarea" :rows="6"
+        <!-- 模块区：勾选比手写 JSON 可靠，也能让老站一键补上「帖子 / 动态」两类 -->
+        <el-form-item v-if="form.type === 'modules'" label="包含模块">
+          <el-checkbox-group v-model="pickedModules">
+            <el-checkbox v-for="m in MODULE_CHOICES" :key="m.value" :value="m.value">{{ m.label }}</el-checkbox>
+          </el-checkbox-group>
+          <div class="form-hint">按这里勾选的顺序展示；一个都不勾会用全部分类。</div>
+        </el-form-item>
+        <el-form-item :label="form.type === 'modules' ? '配置 (JSON，随勾选同步)' : '配置 (JSON)'">
+          <el-input v-model="form.config" type="textarea" :rows="form.type === 'modules' ? 3 : 6"
             :placeholder="form.type === 'custom' ? 'HTML 片段（服务端会消毒，移除危险内容）' : 'JSON 配置，如 limit:8 或 view:grid'" />
           <div class="form-hint">自定义 HTML 类型直接填 HTML；其余类型填 JSON。保存时校验格式。</div>
         </el-form-item>
@@ -96,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Grid, ArrowDown, Top, Bottom } from '@element-plus/icons-vue';
 import AdminHeader from '@/components/admin/AdminHeader.vue';
@@ -116,6 +123,36 @@ const form = reactive<{ type: string; title: string; config: string; enabled: bo
   config: '',
   enabled: true,
   sort_order: 0,
+});
+
+const MODULE_CHOICES = [
+  { value: 'novels', label: '作品' },
+  { value: 'blogs', label: '博客' },
+  { value: 'forums', label: '论坛版块' },
+  { value: 'threads', label: '最新帖子' },
+  { value: 'feed', label: '动态（图文/视频/音乐）' },
+];
+
+/** 勾选与 JSON 双向同步：老配置里写死三类时照样能显示出来，改完保存即生效 */
+const pickedModules = computed<string[]>({
+  get() {
+    try {
+      const m = JSON.parse(form.config || '{}').modules;
+      return Array.isArray(m) ? m.filter((x) => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  },
+  set(list: string[]) {
+    let extra: Record<string, unknown> = {};
+    try {
+      const o = JSON.parse(form.config || '{}');
+      if (o && typeof o === 'object') extra = o;
+    } catch {
+      /* 配置本来就是空的或手输错了，重建一份 */
+    }
+    form.config = JSON.stringify({ ...extra, modules: list });
+  },
 });
 
 function typeName(t: string) {
