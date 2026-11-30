@@ -1,6 +1,7 @@
 package badword
 
 import (
+	"fmt"
 	"strings"
 
 	"nvs-server/handlers/admincommon"
@@ -87,6 +88,23 @@ func BatchDeleteBadWords(c *gin.Context) {
 	}
 	ReloadBadWords()
 	infra.Success(c, gin.H{"deleted": res.RowsAffected, "message": "已批量删除"})
+}
+
+// CleanDuplicateBadWords POST /api/admin/bad-words/dedupe
+//
+// 清理历史重复：按 (match_type, pattern) 分组，每组只留最早创建的一条。
+// 此前判重把规则名算进 key，改名重复导入会绕过，库里可能已经有重复词。
+func CleanDuplicateBadWords(c *gin.Context) {
+	if !admincommon.EnsureAdmin(c) {
+		return
+	}
+	n, err := securitym.DeleteDuplicateBadWords()
+	if err != nil {
+		infra.InternalError(c, "清理重复词失败")
+		return
+	}
+	ReloadBadWords()
+	infra.Success(c, gin.H{"deleted": n, "message": fmt.Sprintf("已清理 %d 条重复规则", n)})
 }
 
 // ListBadWordGroups GET /api/admin/bad-words/groups

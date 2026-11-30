@@ -54,6 +54,21 @@ func ListBadWords() ([]BadWord, error) {
 	return words, err
 }
 
+// SearchBadWords 按关键词搜索规则：规则名 / 词本身 / 分类 / 标签 / 说明。
+// 空关键词等价于全量列表。导出与去重继续用 ListBadWords，不受影响。
+func SearchBadWords(q string) ([]BadWord, error) {
+	q = strings.TrimSpace(q)
+	var words []BadWord
+	db := models.DB.Order("id asc")
+	if q != "" {
+		like := "%" + q + "%"
+		db = db.Where("name LIKE ? OR pattern LIKE ? OR category LIKE ? OR tags LIKE ? OR description LIKE ?",
+			like, like, like, like, like)
+	}
+	err := db.Find(&words).Error
+	return words, err
+}
+
 // ListEnabledBadWords 列出所有启用的违禁词规则
 func ListEnabledBadWords() ([]BadWord, error) {
 	var words []BadWord
@@ -105,7 +120,7 @@ func ImportBadWords(items []BadWordImportItem) (created, skipped int, err error)
 	}
 	seen := make(map[string]bool, len(existing))
 	for _, w := range existing {
-		seen[keyOf(w.Name, w.MatchType, w.Pattern)] = true
+		seen[keyOf(w.MatchType, w.Pattern)] = true
 	}
 	for _, it := range items {
 		name := strings.TrimSpace(it.Name)
@@ -126,7 +141,7 @@ func ImportBadWords(items []BadWordImportItem) (created, skipped int, err error)
 		if scope == "" {
 			scope = "all"
 		}
-		k := keyOf(name, mt, pattern)
+		k := keyOf(mt, pattern)
 		if seen[k] {
 			skipped++
 			continue
@@ -156,8 +171,48 @@ func ImportBadWords(items []BadWordImportItem) (created, skipped int, err error)
 	return created, skipped, nil
 }
 
-func keyOf(name, mt, pattern string) string {
-	return name + "\x00" + mt + "\x00" + pattern
+// keyOf 是规则的「实际匹配身份」。
+//
+// 此前把 name 算进 key，导致同一个词换个规则名就能反复导入，页面上出现一堆
+// 看着一样的规则；AI 检索补充时每次生成的名字略有差异，也会重复入库。
+// 规则名只是给人看的备注，不决定匹配效果，因此不参与判重。
+//
+// pattern 不做大小写折叠：字面模式下引擎是区分大小写的（要忽略大小写得写 (?i)），
+// 折叠会把两条语义不同的规则误判为重复。
+func keyOf(mt, pattern string) string {
+	return mt + "\x00" + strings.TrimSpace(pattern)
+}
+
+// FindDuplicateBadWords 按匹配身份分组找出重复规则，每组保留 ID 最小的一条。
+// 供管理端「清理重复词」使用。
+func FindDuplicateBadWords() (keep []uint, remove []uint, err error) {
+	var all []BadWord
+	if err = models.DB.Order("id asc").Find(&all).Error; err != nil {
+		return nil, nil, err
+	}
+	seen := make(map[string]uint, len(all))
+	for _, w := range all {
+		k := keyOf(w.MatchType, w.Pattern)
+		if first, ok := seen[k]; ok {
+			remove = append(remove, w.ID)
+			_ = first
+		} else {
+			seen[k] = w.ID
+			keep = append(keep, w.ID)
+		}
+	}
+	return keep, remove, nil
+}
+
+// DeleteDuplicateBadWords 清理重复规则：按 (match_type, pattern) 分组，
+// 每组只留 ID 最小的一条，其余删除。返回删除条数。
+func DeleteDuplicateBadWords() (int64, error) {
+	_, remove, err := FindDuplicateBadWords()
+	if err != nil || len(remove) == 0 {
+		return 0, err
+	}
+	res := models.DB.Where("id IN ?", remove).Delete(&BadWord{})
+	return res.RowsAffected, res.Error
 }
 
 // ==================== 违禁词标记（待审） ====================

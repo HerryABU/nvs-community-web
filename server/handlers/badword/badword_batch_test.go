@@ -91,3 +91,29 @@ func TestBadWordGroupCounts(t *testing.T) {
 		t.Fatalf("赌博组应排第一且有 2 条: %+v", groups[0])
 	}
 }
+
+// 判重按「匹配方式 + 词」，规则名不参与：同一个词换个名字也算重复。
+func TestBadWordDedupeIgnoresName(t *testing.T) {
+	setupBatchBadWordTestDB(t)
+	for _, w := range []struct{ name, pattern string }{
+		{"赌博-旧版", "博彩"},
+		{"赌博-新版", "博彩"},     // 改名重复
+		{"大小写不同", "Casino"}, // 字面模式区分大小写，不算重复
+	} {
+		if err := models.DB.Create(&securitym.BadWord{Name: w.name, Pattern: w.pattern, MatchType: "literal", Action: "mark"}).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, err := securitym.DeleteDuplicateBadWords()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != 1 {
+		t.Fatalf("应删 1 条改名重复，实际 %d", n)
+	}
+	var left []securitym.BadWord
+	models.DB.Order("id asc").Find(&left)
+	if len(left) != 2 || left[0].Name != "赌博-旧版" {
+		t.Fatalf("应保留最早一条与大小写不同的那条，实际 %+v", left)
+	}
+}

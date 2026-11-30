@@ -22,11 +22,19 @@
             <el-button size="small" type="success" plain @click="showImport = true"><el-icon><Upload /></el-icon> 导入 JSON</el-button>
             <el-button size="small" type="primary" plain @click="openSearchAugment"><el-icon><MagicStick /></el-icon> 补充违禁词</el-button>
             <el-button size="small" type="warning" plain @click="switchToFlags"><el-icon><Warning /></el-icon> 待审列表（{{ pendingCount }}）</el-button>
+            <el-button size="small" type="danger" plain @click="dedupeWords"><el-icon><Delete /></el-icon> 清理重复词</el-button>
           </div>
 
           <!-- 分组筛选 + 批量操作：同一分类的词就是一个组（如「赌博」），
                选中整组后一次改动作，不必逐条点开 -->
           <div class="admin-toolbar" style="flex-wrap: wrap; gap: 8px">
+            <el-input v-model="wordSearch" size="small" clearable placeholder="搜索规则名 / 违禁词 / 分类 / 标签" style="width: 260px"
+              @keyup.enter="wordPage = 1; loadWords()" @clear="wordPage = 1; loadWords()">
+              <template #prefix><el-icon><Search /></el-icon></template>
+              <template #append>
+                <el-button @click="wordPage = 1; loadWords()">搜索</el-button>
+              </template>
+            </el-input>
             <el-select v-model="groupFilter" size="small" clearable filterable allow-create placeholder="按分组（分类）筛选" style="width: 180px">
               <el-option v-for="g in groups" :key="g.name" :label="`${g.name}（${g.count}）`" :value="g.name" />
             </el-select>
@@ -438,7 +446,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
-import { Plus, Search, Refresh, Warning, Download, Upload, MagicStick } from '@element-plus/icons-vue';
+import { Plus, Search, Refresh, Warning, Download, Upload, MagicStick, Delete } from '@element-plus/icons-vue';
 import AdminHeader from '@/components/admin/AdminHeader.vue';
 import { adminApi } from '@/api/admin';
 import { aiApi } from '@/api/ai';
@@ -499,6 +507,7 @@ const testResult = ref<any>(null);
 
 // ── 分组 / 分页 / 批量操作 ──
 const groups = ref<{ name: string; count: number }[]>([]);
+const wordSearch = ref('');
 const groupFilter = ref('');
 const wordPage = ref(1);
 const wordPageSize = ref(20);
@@ -567,10 +576,27 @@ async function applyBatchDelete() {
   }
 }
 
+async function dedupeWords() {
+  try {
+    await ElMessageBox.confirm(
+      '将按「匹配方式 + 违禁词」清理重复规则，同一组只保留最早创建的一条。规则名不同但词相同的会被合并。',
+      '清理重复词',
+      { type: 'warning', confirmButtonText: '确认清理', cancelButtonText: '取消' },
+    );
+  } catch { return; }
+  try {
+    const res = await adminApi.dedupeBadWords();
+    ElMessage.success(res.data.data?.message || '已清理重复词');
+    await Promise.all([loadWords(), loadGroups()]);
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '清理失败');
+  }
+}
+
 async function loadWords() {
   loading.value = true;
   try {
-    const res = await adminApi.getBadWords();
+    const res = await adminApi.getBadWords(wordSearch.value.trim());
     words.value = res.data.data || [];
     // 筛选/删除后当前页可能越界，拉回最后一页
     if ((wordPage.value - 1) * wordPageSize.value >= words.value.length) wordPage.value = 1;

@@ -121,7 +121,7 @@ func ListBadWords(c *gin.Context) {
 	if !admincommon.EnsureAdmin(c) {
 		return
 	}
-	words, err := securitym.ListBadWords()
+	words, err := securitym.SearchBadWords(c.Query("q"))
 	if err != nil {
 		infra.InternalError(c, "获取违禁词列表失败")
 		return
@@ -155,6 +155,16 @@ func CreateBadWord(c *gin.Context) {
 		return
 	}
 	matchType := normalizeBadWordMatchType(req.MatchType)
+	// 判重按「匹配方式 + 词」而不是规则名：同一个词改个名字不算新规则。
+	// 单条创建此前不判重，页面上反复点「新增」就会堆出看着一样的规则。
+	if all, e := securitym.ListBadWords(); e == nil {
+		for _, w := range all {
+			if w.MatchType == matchType && strings.TrimSpace(w.Pattern) == strings.TrimSpace(req.Pattern) {
+				infra.BadRequest(c, "这个违禁词已存在（规则名： "+w.Name+"），请勿重复添加")
+				return
+			}
+		}
+	}
 	if err, hint := validateBadWordPattern(matchType, req.Pattern); err != nil {
 		infra.BadRequest(c, err.Error())
 		return

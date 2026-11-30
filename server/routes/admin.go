@@ -535,6 +535,7 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.POST("/bad-words/batch-update", badword.BatchUpdateBadWords)
 		adminGrp.POST("/bad-words/batch-delete", badword.BatchDeleteBadWords)
 		adminGrp.GET("/bad-words/groups", badword.ListBadWordGroups)
+		adminGrp.POST("/bad-words/dedupe", badword.CleanDuplicateBadWords)
 		// 违禁词标记待审（mark 动作命中记录，管理员确认/放行）
 		adminGrp.GET("/bad-word-flags", badword.ListBadWordFlags)
 		adminGrp.PUT("/bad-word-flags/:id", badword.HandleBadWordFlag)

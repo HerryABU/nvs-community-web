@@ -354,8 +354,8 @@ export const adminApi = {
   },
 
   // 违禁词库（标记/删除/替换 + 关键词/正则双模式 + 可配置适用范围）
-  getBadWords() {
-    return api.get('/admin/bad-words');
+  getBadWords(q?: string) {
+    return api.get('/admin/bad-words', { params: q ? { q } : undefined });
   },
   createBadWord(data: { name: string; match_type?: string; pattern: string; action?: string; replacement?: string; scope?: string; enabled?: boolean; description?: string }) {
     return api.post('/admin/bad-words', data);
@@ -381,6 +381,10 @@ export const adminApi = {
   },
   batchDeleteBadWords(ids: number[]) {
     return api.post('/admin/bad-words/batch-delete', { ids });
+  },
+  // 清理历史重复词：按「匹配方式 + 词」判重，每组保留最早一条
+  dedupeBadWords() {
+    return api.post('/admin/bad-words/dedupe');
   },
   // 按分类建组：同一分类下的词视为一组
   getBadWordGroups() {
