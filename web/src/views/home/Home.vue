@@ -2,11 +2,12 @@
   <div class="home-page">
     <!-- ====== 搜索结果区域 ====== -->
     <HomeSearchResults
-      v-if="searchKeyword"
+      v-if="searchActive"
       :keyword="searchKeyword" :results="searchResults" :authors="searchAuthors"
       :author-total="searchAuthorTotal" :total="searchTotal" :loading="searchLoading"
       :blogs="searchBlogs" :htmls="searchHtmls"
       :categories="searchCategories" :topics="searchTopics" :forums="searchForums"
+      :threads="searchThreads" :posts="searchPosts"
       :view="novelView" :page-size="searchPageSize"
       v-model:current-page="searchPage"
       @clear="clearSearch"
@@ -41,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { appPrefix } from '@/utils/prefix';
@@ -58,6 +59,9 @@ const novelView = ref<'grid'|'table'>('grid');
 
 // ====== 搜索模式 ======
 const searchKeyword = ref('');
+// 异步首页（HomeSwitch 的 defineAsyncComponent）首次挂载时，watch 的 immediate
+// 可能早于路由就绪而拿到空值。用独立标志驱动显示，并由 watch + onMounted 双保险填充。
+const searchActive = ref(false);
 const searchResults = ref<any[]>([]);
 const searchAuthors = ref<any[]>([]);
 const searchAuthorTotal = ref(0);
@@ -66,6 +70,8 @@ const searchHtmls = ref<any[]>([]);
 const searchCategories = ref<any[]>([]);
 const searchTopics = ref<any[]>([]);
 const searchForums = ref<any[]>([]);
+const searchThreads = ref<any[]>([]);
+const searchPosts = ref<any[]>([]);
 const searchLoading = ref(false);
 const searchTotal = ref(0);
 const searchPage = ref(1);
@@ -85,7 +91,13 @@ async function doSearch() {
       searchCategories.value = d.categories || [];
       searchTopics.value = d.topics || [];
       searchForums.value = d.forums || [];
-      searchTotal.value = (d.novels || []).length;
+      searchThreads.value = d.threads || [];
+      searchPosts.value = d.posts || [];
+      // 总结果数要把所有分区加起来：只算小说会让「找到 N 个结果」少报一大半
+      searchTotal.value =
+        (d.novels || []).length + (d.blogs || []).length + (d.htmls || []).length +
+        (d.categories || []).length + (d.topics || []).length + (d.forums || []).length +
+        (d.threads || []).length + (d.posts || []).length;
       searchAuthorTotal.value = (d.authors || []).length;
     }
   } catch (e) {
@@ -105,21 +117,32 @@ function clearSearch() {
   router.replace({ query: {} });
 }
 
+function applySearch(q: string) {
+  const word = (q || '').trim();
+  if (!word) {
+    searchActive.value = false;
+    searchKeyword.value = '';
+    searchResults.value = [];
+    searchTotal.value = 0;
+    return;
+  }
+  searchKeyword.value = word;
+  searchActive.value = true;
+  searchPage.value = 1;
+  doSearch();
+}
+
 watch(
   () => route.query.search,
-  (newSearch) => {
-    if (newSearch && typeof newSearch === 'string' && newSearch.trim()) {
-      searchKeyword.value = newSearch.trim();
-      searchPage.value = 1;
-      doSearch();
-    } else if (!newSearch) {
-      searchKeyword.value = '';
-      searchResults.value = [];
-      searchTotal.value = 0;
-    }
-  },
+  (v) => applySearch(typeof v === 'string' ? v : ''),
   { immediate: true }
 );
+
+onMounted(() => {
+  // 兜底：异步组件挂载时若 watch 已跑过但地址栏仍带 search（或反之），以地址栏为准补一次
+  const q = new URLSearchParams(window.location.search).get('search') || '';
+  if (q.trim() && (!searchActive.value || searchKeyword.value !== q.trim())) applySearch(q);
+});
 </script>
 
 <style scoped>

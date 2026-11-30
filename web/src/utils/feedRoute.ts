@@ -24,6 +24,6 @@ export function postPath(p: RoutePost): string {
 export const POST_KIND_LABEL: Record<string, string> = {
   video: '视频',
   music: '音乐',
-  micro: '微文',
+  micro: '图文',
   image: '图片',
 };

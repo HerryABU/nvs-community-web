@@ -81,11 +81,45 @@
             v-for="f in forums"
             :key="'f' + f.id"
             class="misc-search-item"
-            @click="$router.push(`/forums/${f.id}`)"
+            @click="$router.push(`/forum/${f.id}`)"
           >
             <span class="misc-title">💬 {{ f.name }}</span>
             <span class="misc-summary">{{ f.description }}</span>
             <span class="misc-meta">{{ f.thread_count }} 帖</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 帖子搜索结果 -->
+      <div v-if="threads.length > 0" style="margin-bottom:24px">
+        <h3 style="margin-bottom:12px;font-size:1rem;color:var(--primary-color)">🗣️ 找到 {{ threads.length }} 个帖子</h3>
+        <div class="misc-search-list">
+          <div
+            v-for="t in threads"
+            :key="'t' + t.id"
+            class="misc-search-item"
+            @click="$router.push(`/thread/${t.id}`)"
+          >
+            <span class="misc-title">{{ t.title }}</span>
+            <span class="misc-summary">{{ excerpt(t.content) }}</span>
+            <span class="misc-meta">{{ t.user?.nickname || t.user?.username || '匿名' }} · {{ t.forum?.name || '' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 动态搜索结果 -->
+      <div v-if="posts.length > 0" style="margin-bottom:24px">
+        <h3 style="margin-bottom:12px;font-size:1rem;color:var(--primary-color)">✨ 找到 {{ posts.length }} 条动态</h3>
+        <div class="misc-search-list">
+          <div
+            v-for="p in posts"
+            :key="'p' + p.id"
+            class="misc-search-item"
+            @click="$router.push(postPath(p))"
+          >
+            <span class="misc-title">{{ POST_KIND_LABEL[p.kind] || '动态' }}{{ p.title ? '：' + p.title : '' }}</span>
+            <span class="misc-summary">{{ excerpt(p.content) }}</span>
+            <span class="misc-meta">{{ p.like_count || 0 }} 赞 · {{ p.comment_count || 0 }} 评</span>
           </div>
         </div>
       </div>
@@ -176,6 +210,7 @@
 <script setup lang="ts">
 import { Search } from '@element-plus/icons-vue';
 import NovelCard from '@/components/novel/NovelCard.vue';
+import { postPath, POST_KIND_LABEL } from '@/utils/feedRoute';
 
 defineProps<{
   keyword: string;
@@ -189,9 +224,17 @@ defineProps<{
   categories: any[];
   topics: any[];
   forums: any[];
+  threads: any[];
+  posts: any[];
   view: 'grid' | 'table';
   pageSize: number;
 }>();
+
+/** 搜索结果摘要：压掉换行并按字数截断，长正文不会把整行撑成一条 */
+function excerpt(s?: string): string {
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t.length > 70 ? `${t.slice(0, 70)}…` : t;
+}
 
 const currentPage = defineModel<number>('currentPage', { default: 1 });
 
