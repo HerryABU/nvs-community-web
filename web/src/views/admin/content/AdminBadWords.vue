@@ -46,7 +46,7 @@
           </div>
 
           <el-table :data="pagedWords" v-loading="loading" style="width: 100%"
-            @selection-change="onWordSelection">
+            row-key="id" @selection-change="onWordSelection">
             <el-table-column type="selection" width="44" />
             <el-table-column prop="id" label="ID" width="60" />
             <el-table-column prop="name" label="规则名称" min-width="130" />
