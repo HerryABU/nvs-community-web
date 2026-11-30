@@ -201,12 +201,28 @@ type BadWordHit struct {
 	Index    int    `json:"index"`    // 命中起始位置
 }
 
-// ruleInScope 判断规则是否作用于指定内容类型
+// inScope 判断规则是否作用于当前内容。
+//
+// scope 现在既可以是单个模块（历史调用：comment/forum/blog/…），也可以是
+// 逗号分隔的「模块 + 话题」组合，例如 "forum,topic:二次元区"。
+// 话题维度用于「饭圈/键政征用正常词」这类场景：同一个词在普通小说里无害，
+// 但在特定话题下必须按黑话处理。
+//
+// 判定：规则 scope 与内容 scope 有交集即生效；规则 scope=all 恒生效。
+// 这样历史调用（单模块字符串）行为完全不变。
 func (c *compiledBadWord) inScope(scope string) bool {
 	if c.all {
 		return true
 	}
-	return scope != "" && c.scopes[scope]
+	if scope == "" {
+		return false
+	}
+	for _, s := range strings.Split(scope, ",") {
+		if c.scopes[strings.TrimSpace(s)] {
+			return true
+		}
+	}
+	return false
 }
 
 // ScanBadWords 扫描指定内容类型中的违禁词，返回全部命中（不修改文本）。
