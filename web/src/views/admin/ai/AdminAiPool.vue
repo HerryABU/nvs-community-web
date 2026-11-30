@@ -116,7 +116,7 @@
               上游是 OpenAI 兼容且开放 <code>/models</code> 时，填一次地址与密钥就能把可用模型全列出来勾选导入，
               免去逐个手填。
             </p>
-            <el-button @click="openPull"><span class="btn-emoji">🔌</span>从渠道拉取</el-button>
+            <el-button @click="openPull()"><span class="btn-emoji">🔌</span>从渠道拉取</el-button>
           </div>
           <div class="free-card">
             <div class="free-step">3</div>
@@ -144,7 +144,7 @@
             <el-button v-if="selectedChannels.length" type="danger" plain @click="batchDeleteChannels">批量删除</el-button>
             <el-button @click="openMonitor()">临时监控</el-button>
             <el-button :loading="chLoading" @click="openChannels">渠道余额</el-button>
-            <el-button type="primary" @click="openPull"><span class="btn-emoji">🔌</span>新增渠道并拉取</el-button>
+            <el-button type="primary" @click="openPull()"><span class="btn-emoji">🔌</span>新增渠道并拉取</el-button>
           </span>
         </div>
         <el-table v-if="channelGroups.length" ref="channelTableRef" :data="channelGroups" style="width:100%" size="small"
@@ -229,7 +229,7 @@
         <SectionHeader title="模型列表" subtitle="可配置多个上游，按优先级取用" :icon="'🤖'" gradient="purple" />
         <div class="table-toolbar">
           <span class="muted small">共 {{ models.length }} 个模型（启用 {{ enabledCount }} 个）</span>
-          <el-button @click="openPull"><span class="btn-emoji">🔌</span>从渠道拉取</el-button>
+          <el-button @click="openPull()"><span class="btn-emoji">🔌</span>从渠道拉取</el-button>
           <el-button :loading="chLoading" @click="openChannels">渠道余额</el-button>
           <el-button v-if="hiddenCount > 0" type="warning" plain @click="revealAll">
             开放 {{ hiddenCount }} 个隐藏模型
