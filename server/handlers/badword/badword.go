@@ -67,9 +67,15 @@ func normalizeBadWordScope(scope string) string {
 	var parts []string
 	for _, s := range strings.Split(scope, ",") {
 		s = strings.TrimSpace(s)
-		switch s {
-		case "chapter", "comment", "forum", "blog":
+		switch {
+		case s == "chapter" || s == "comment" || s == "forum" || s == "blog" || s == "feed":
 			if !seen[s] {
+				seen[s] = true
+				parts = append(parts, s)
+			}
+		case strings.HasPrefix(s, "topic:"):
+			// 话题维度：topic:<名字>，名字沿用隔离墙分区或「饭圈」等语境
+			if len(s) > len("topic:") && !seen[s] {
 				seen[s] = true
 				parts = append(parts, s)
 			}
