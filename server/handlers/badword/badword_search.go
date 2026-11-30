@@ -151,8 +151,17 @@ func SearchAugmentBadWords(c *gin.Context) {
 		log.Printf("[badword-search] 模型 %s 渠道不可用，尝试下一个：%v", m.Name, cerr)
 	}
 	if cerr != nil {
-		infra.InternalError(c, "AI 检索失败："+cerr.Error()+
-			"（若持续提示无可用渠道，请在「AI 中台」检查模型渠道配置，或指定其他对话模型重试）")
+		// 提示要按错误类型给：此前无论什么失败都让用户「检查渠道配置」，
+		// 但参数不兼容（422 unknown variant）是代码/模型能力问题，改渠道没用，
+		// 只会被误导去瞎调配置。
+		hint := "请检查模型地址与密钥，或指定其他对话模型重试"
+		switch {
+		case isChannelUnavailableErr(cerr):
+			hint = "若持续提示无可用渠道，请在「AI 中台」检查模型渠道配置，或指定其他对话模型重试"
+		case isUnsupportedSearchParamError(cerr):
+			hint = "该模型不接受联网检索参数，可在「模型配置」关闭它的联网能力，或换一个支持联网的模型"
+		}
+		infra.InternalError(c, "AI 检索失败："+cerr.Error()+"（"+hint+"）")
 		return
 	}
 
