@@ -41,7 +41,40 @@ type Frame struct {
 	Height int
 }
 
+// pathProvider 由上层（后台配置）注入，避免 mediacover 反向依赖 models 包。
+// 返回空串表示未配置；检测到不可用时上层负责提示管理员。
+var pathProvider func() string
+
+// SetPathProvider 设置运行时 FFmpeg 路径提供者（来自 platform_configs）。
+// 仅「指个路」，不打包、不内联任何 ffmpeg 二进制。
+func SetPathProvider(p func() string) { pathProvider = p }
+
+// Probe 返回当前解析到的路径与可用性，供后台依赖检测展示。
+// 不仅检查文件存在，还真正跑一次 `ffmpeg -version`：填了个同名坏文件
+// 或没有执行权限时，不能让后台显示「已就绪」。
+func Probe() (path string, ok bool) {
+	p, err := ffmpegPath()
+	if err != nil {
+		return "", false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, p, "-version").CombinedOutput()
+	if err != nil {
+		return p, false
+	}
+	return p, strings.Contains(string(out), "ffmpeg version")
+}
+
 func ffmpegPath() (string, error) {
+	// 后台配置的路径优先（站长在「站点设置 → 依赖检测」里填）
+	if pathProvider != nil {
+		if v := strings.TrimSpace(pathProvider()); v != "" {
+			if st, err := os.Stat(v); err == nil && !st.IsDir() {
+				return v, nil
+			}
+		}
+	}
 	// 部署者显式指定优先（不随包分发，只是「指个路」）
 	for _, key := range []string{"NVS_FFMPEG_PATH", "FFMPEG_PATH"} {
 		if v := strings.TrimSpace(os.Getenv(key)); v != "" {

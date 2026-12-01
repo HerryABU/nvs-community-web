@@ -120,6 +120,9 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.GET("/config", adminsite.GetPlatformConfigs)
 		adminGrp.POST("/smtp/test", adminsite.TestSMTP) // SMTP 测试与逐阶段诊断
 		adminGrp.PUT("/config", adminsite.UpdatePlatformConfig)
+		// 依赖检测（FFmpeg 等可选外部命令）
+		adminGrp.GET("/dependencies", adminsite.GetDependencies)
+		adminGrp.PUT("/dependencies/ffmpeg", adminsite.SetFFmpegPath)
 		// 日志脱敏配置（176号令合规：生产环境日志敏感信息脱敏）
 		adminGrp.GET("/log-redact", admingov.GetLogRedactConfig)
 		adminGrp.PUT("/log-redact", admingov.UpdateLogRedactConfig)

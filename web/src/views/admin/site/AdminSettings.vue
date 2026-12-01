@@ -23,6 +23,28 @@
         </div>
       </div>
 
+      <!-- 外部依赖检测：ffmpeg 不随包分发（许可证边界），只在这里指路 -->
+      <div class="deps-block">
+        <div class="deps-head">
+          <h3>外部依赖检测</h3>
+          <el-button text size="small" @click="loadDependencies">刷新</el-button>
+        </div>
+        <div class="deps-row">
+          <el-tag :type="deps.ffmpeg?.available ? 'success' : 'warning'" size="small">
+            {{ deps.ffmpeg?.available ? 'FFmpeg 已就绪' : 'FFmpeg 未检测到' }}
+          </el-tag>
+          <span v-if="deps.ffmpeg?.path" class="deps-path">{{ deps.ffmpeg.path }}</span>
+          <span v-else class="deps-path muted">未找到可执行文件</span>
+        </div>
+        <p v-if="deps.ffmpeg?.hint" class="deps-hint">{{ deps.ffmpeg.hint }}</p>
+        <div class="deps-path-input">
+          <el-input v-model="ffmpegPath" size="small" clearable
+            placeholder="FFmpeg 可执行文件路径（如 C:\ffmpeg\bin\ffmpeg.exe），留空则自动探测 PATH" />
+          <el-button size="small" type="primary" plain :loading="savingFfmpeg" @click="saveFfmpegPath">保存并检测</el-button>
+        </div>
+        <p class="deps-hint">仅记录路径，不随发行包分发 FFmpeg 二进制（AGPL / LGPL 许可证边界）。</p>
+      </div>
+
       <el-form :model="configForm" label-width="120px" @submit.prevent="saveConfig">
         <SectionHeader
           title="基础设置"
@@ -121,6 +143,28 @@ import { ElMessage } from 'element-plus';
 const router = useRouter();
 function go(path: string) { router.push(path); }
 
+// 外部依赖检测
+const deps = ref<any>({ ffmpeg: { available: false, path: '', hint: '' } });
+const ffmpegPath = ref('');
+const savingFfmpeg = ref(false);
+async function loadDependencies() {
+  try {
+    const res = await adminApi.getDependencies();
+    deps.value = res.data.data || {};
+    ffmpegPath.value = deps.value.ffmpeg?.configured ? (deps.value.ffmpeg.path || '') : '';
+  } catch { /* ignore */ }
+}
+async function saveFfmpegPath() {
+  savingFfmpeg.value = true;
+  try {
+    const res = await adminApi.setFfmpegPath(ffmpegPath.value.trim());
+    ElMessage[res.data.data?.available ? 'success' : 'warning'](res.data.data?.message || '已保存');
+    await loadDependencies();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '保存失败');
+  } finally { savingFfmpeg.value = false; }
+}
+
 const configForm = reactive<Record<string, string>>({
   site_name: '', vip_enabled: '',
   robots_txt: '', guidelines: '',
@@ -202,7 +246,7 @@ async function saveConfig() {
   finally { savingConfig.value = false; }
 }
 
-onMounted(() => { loadConfig(); loadFeedConfig(); });
+onMounted(() => { loadConfig(); loadFeedConfig(); loadDependencies(); });
 </script>
 
 <style scoped>
@@ -218,5 +262,13 @@ onMounted(() => { loadConfig(); loadFeedConfig(); });
 .qn-desc { font-size: 0.74rem; color: var(--text-muted); margin-top: 2px; }
 .env-note { font-size: 0.82rem; color: var(--el-color-success); margin-left: 12px; }
 .env-error { font-size: 0.82rem; color: var(--el-color-danger); margin-left: 12px; }
+.deps-block { padding: 14px 16px; margin-bottom: 20px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); }
+.deps-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.deps-head h3 { margin: 0; font-size: 0.95rem; }
+.deps-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.deps-path { font-size: 0.82rem; font-family: monospace; word-break: break-all; }
+.deps-hint { font-size: 0.78rem; color: var(--text-muted); line-height: 1.6; margin: 8px 0 0; }
+.deps-path-input { display: flex; gap: 8px; margin-top: 10px; }
+.muted { color: var(--text-muted); }
 [data-theme="dark"] .admin-page { background: #0f172a; }
 </style>

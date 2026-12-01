@@ -244,6 +244,14 @@ export const adminApi = {
     return api.post(`/admin/reports/${id}/handle`, data);
   },
 
+  // 外部依赖检测（ffmpeg 等，不随包分发，仅指路）
+  getDependencies() {
+    return api.get('/admin/dependencies');
+  },
+  setFfmpegPath(path: string) {
+    return api.put('/admin/dependencies/ffmpeg', { path });
+  },
+
   // 内容处置申诉
   getAppeals(status?: string) {
     return api.get('/admin/appeals', { params: status ? { status } : undefined });
