@@ -57,7 +57,7 @@ func (m *Manager) buildEntry(r Route) (*Entry, error) {
 			}
 			return &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
 		}(),
-		DialContext:           outbound.SafeDialContext(timeout),
+		DialContext:           outbound.SafeDialContext(timeout, r.AllowLoopback),
 		MaxIdleConns:          256,
 		MaxIdleConnsPerHost:   64,
 		IdleConnTimeout:       90 * time.Second,

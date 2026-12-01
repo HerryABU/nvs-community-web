@@ -269,7 +269,7 @@ func TestProxyCookieHat(t *testing.T) {
 	}))
 	defer backend.Close()
 
-	m := newTestManager("", Route{Prefix: "app", Target: backend.URL, Timeout: 5, Status: StatusActive, CookieHat: "app__", DropForeign: true})
+	m := newTestManager("", Route{Prefix: "app", Target: backend.URL, Timeout: 5, Status: StatusActive, AllowLoopback: true, CookieHat: "app__", DropForeign: true})
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	r.NoRoute(func(c *gin.Context) {
@@ -311,7 +311,7 @@ func TestProxySDKShim(t *testing.T) {
 	defer backend.Close()
 
 	m := newTestManager("", Route{
-		Prefix: "sdk", Target: backend.URL, Timeout: 5, Status: StatusActive,
+		Prefix: "sdk", Target: backend.URL, Timeout: 5, Status: StatusActive, AllowLoopback: true,
 		SDKOriginAuth: true, WXAppid: "wx932official",
 	})
 	gin.SetMode(gin.TestMode)

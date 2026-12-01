@@ -31,7 +31,7 @@ func newTestManager(baseDomain string, routes ...Route) *Manager {
 }
 
 func activeRoute(prefix, target string) Route {
-	return Route{Prefix: prefix, Target: target, Timeout: 5, Status: StatusActive}
+	return Route{Prefix: prefix, Target: target, Timeout: 5, Status: StatusActive, AllowLoopback: true} // 本机 httptest 后端
 }
 
 func TestMatchSubdomain(t *testing.T) {

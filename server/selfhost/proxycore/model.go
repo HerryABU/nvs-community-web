@@ -22,6 +22,8 @@ type Route struct {
 	ResponseStrip    string // JSON {"headers":[],"cookies":[]}，按名删响应头/按前缀删 Set-Cookie
 	IframeBridge     string // JSON {origin,host,timeout,mode}，官方域名 iframe 透传
 	Visibility       string // public/login/admin，外人可见性（gate 包判定）
+	// AllowLoopback 仅供本机测试后端使用；生产路由绝不能开启。
+	AllowLoopback bool
 }
 
 // StatusActive 与 GWh 的 models.StatusActive 语义一致。
