@@ -100,9 +100,9 @@
             <div class="blog-content markdown-body cherry-markdown cherry-previewer" data-code-block-theme="default" data-inline-code-theme="red" v-html="htmlContent" ref="blogContentRef"></div>
           </div>
 
-          <!-- 议题投票：正文下方，作者可发起/终止，读者可投票 -->
+          <!-- 议题投票：正文内嵌的显示在对应位置，这里只显示未嵌入的（避免重复） -->
           <div class="blog-polls">
-            <PollCard v-for="p in polls" :key="p.id" :id="p.id" :author-id="blogAuthorId" />
+            <PollCard v-for="p in inlineExcludedPolls" :key="p.id" :id="p.id" :author-id="blogAuthorId" />
             <!-- 投票入口：作者可见。原来是 text 链接，几乎看不见，改成有边框的小按钮 -->
             <el-button v-if="canStartPoll" size="small" plain type="primary" @click="pollEditorVisible = true">
               🗳️ {{ polls.length ? '再发起一个投票' : '发起投票' }}
@@ -183,6 +183,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { blogApi } from '@/api/social';
 import { frameApi } from '@/api/home/frame';
 import { renderMarkdown, renderMermaidBlocks, renderChemfigBlocks } from '@/markdown/renderer';
+import { renderPollBlocks, disposePollBlocks } from '@/markdown/pollBlocks';
 import CommentSection from '@/components/comment/CommentSection.vue';
 import ReportButton from '@/components/comment/ReportButton.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -213,6 +214,13 @@ async function loadPolls() {
 }
 function onPollCreated(id: number) { if (id) polls.value.unshift({ id }); }
 const htmlContent = ref('');
+// 正文里已用 [[poll:ID]] 嵌入的投票，不再在文末重复渲染
+const inlinePollIds = computed(() => {
+  const ids = new Set<number>();
+  for (const m of (blog.value?.content || '').matchAll(/\[\[poll:(\d+)\]\]/g)) ids.add(Number(m[1]));
+  return ids;
+});
+const inlineExcludedPolls = computed(() => (polls.value || []).filter((p: any) => !inlinePollIds.value.has(Number(p.id))));
 const loading = ref(false);
 // #65 权限拒绝状态
 const permDeny = ref({ reason: '', message: '' });
@@ -403,6 +411,8 @@ onMounted(async () => {
         if (blogContentRef.value) {
           renderMermaidBlocks(blogContentRef.value);
           renderChemfigBlocks(blogContentRef.value);
+          // 正文内嵌投票：把 [[poll:ID]] 占位符换成可交互的投票卡
+          renderPollBlocks(blogContentRef.value, blog.value?.author_id);
           buildToc();
         }
       });
@@ -426,6 +436,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll);
+  disposePollBlocks(blogContentRef.value);
 });
 </script>
 
@@ -573,5 +584,10 @@ onBeforeUnmount(() => {
   .blog-content { font-size: 0.95rem; }
   .blog-footer { flex-wrap: wrap; }
   .blog-footer .el-button { flex: 1; }
+}
+/* 正文内嵌投票：与段落同宽，上下留白与正文段落一致 */
+:deep(.inline-poll-block) {
+  margin: 18px 0;
+  padding: 0;
 }
 </style>

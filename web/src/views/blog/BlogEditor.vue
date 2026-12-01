@@ -6,7 +6,6 @@
         <el-button text @click="$router.push('/author')">
           <el-icon><ArrowLeft /></el-icon><span class="be-btn-text">返回工作台</span>
         </el-button>
-        <el-button text :icon="Link" @click="showRefPicker = true"><span class="be-btn-text">插入站内链接</span></el-button>
         <el-button text @click="openAiWrite">
           <el-icon><MagicStick /></el-icon><span class="be-btn-text">AI 写作</span>
         </el-button>
@@ -23,12 +22,23 @@
         <el-button :loading="batchImporting" @click="showBatchDialog = true" title="批量导入多个文件为多篇博客">
           <el-icon><UploadFilled /></el-icon><span class="desktop-only"> 批量导入</span>
         </el-button>
-        <el-button type="primary" :loading="saving" @click="saveBlog">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="saveBlog">
+          {{ editingId ? '更新博客' : '发布博客' }}
+        </el-button>
       </div>
     </div>
 
     <!-- 站内内容引用选择器（16.2：博客正文引用其他小说/博客/论坛帖，相对路径可跳转） -->
     <ContentRefPicker v-model:visible="showRefPicker" @confirm="insertRefLink" />
+
+    <!-- 编辑器内插入投票：创建后把 [[poll:ID]] 写进光标位置，正文排版内直接显示 -->
+    <PollEditor
+      v-if="editingId"
+      v-model="pollInsertDrawer"
+      target-kind="blog"
+      :target-id="editingId"
+      @created="onPollInserted"
+    />
 
     <!-- AI 写作：浮动可拖拽层，流式直接写入编辑器（ESC 不关闭，仅 X/取消可关） -->
     <AiWriteLayer
@@ -92,8 +102,10 @@
       <div v-if="metaSummary" class="be-meta-summary">{{ metaSummary }}</div>
     </div>
 
-    <!-- 发布设置抽屉：摘要 / 标签 / 话题 / 分类 / 置顶 / 阅读权限 / 评论区 / 封面 / 投票 -->
-    <el-drawer v-model="metaDrawer" title="发布设置" size="440px" class="be-meta-drawer" append-to-body>
+    <!-- 发布设置：摘要 / 标签 / 话题 / 分类 / 置顶 / 阅读权限 / 评论区 / 封面 / 投票 -->
+    <!-- 原为侧边抽屉，用户反馈发布设置应居中显示；同时加宽避免表单挤压 -->
+    <el-dialog v-model="metaDrawer" title="发布设置" width="680px" class="be-meta-dialog" append-to-body
+      :close-on-click-modal="false">
       <div class="be-meta">
         <div class="be-meta-field">
           <div class="be-meta-label">摘要<span class="be-meta-sub">选填。会出现在列表卡片与分享预览里</span></div>
@@ -192,7 +204,13 @@
           />
         </div>
       </div>
-    </el-drawer>
+      <template #footer>
+        <el-button @click="metaDrawer = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="saveBlog">
+          {{ editingId ? '更新博客' : '发布博客' }}
+        </el-button>
+      </template>
+    </el-dialog>
 
     <!-- 插入视频/音频弹窗（上传或粘贴 URL，仿 CSDN） -->
     <el-dialog v-model="mediaDialog" :title="mediaType === 'video' ? '🎬 插入视频' : '🎵 插入音频'" width="480px">
@@ -214,6 +232,16 @@
       </template>
     </el-dialog>
 
+    <!-- 底部插入工具条：所有「往正文里放内容」的入口统一在底部，顶部只留导航与发布 -->
+    <div class="be-insert-bar">
+      <span class="be-insert-label">插入内容</span>
+      <el-button text size="small" :icon="Link" @click="showRefPicker = true">站内链接</el-button>
+      <el-button text size="small" @click="openPollInsert">🗳️ 投票</el-button>
+      <el-button text size="small" @click="openMedia('video')">🎬 视频</el-button>
+      <el-button text size="small" @click="openMedia('audio')">🎵 音频</el-button>
+      <span class="be-insert-hint">点击后插入到正文光标处，可插入多个投票</span>
+    </div>
+
     <!-- 编辑器 -->
     <div class="be-editor">
       <div v-show="editorMode === 'md'" class="be-md-wrapper">
@@ -230,7 +258,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { blogApi, uploadApi } from '@/api/social';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { ArrowLeft, MagicStick, UploadFilled, Link, Setting } from '@element-plus/icons-vue';
 import RichTextEditor from '@/components/editor/RichTextEditor.vue';
 import ContentRefPicker from '@/components/frame/ContentRefPicker.vue';
@@ -308,6 +336,7 @@ const lastSaved = ref('');
 // ====== 发布设置抽屉（摘要/标签/话题/分类/置顶/权限/评论/封面/投票）======
 const metaDrawer = ref(false);
 const pollDrawer = ref(false);
+const pollInsertDrawer = ref(false);
 const pollCount = ref(0);
 
 // metaCount 只统计「真正填了东西」的项，用来在按钮上提示「还有几项设置」。
@@ -343,7 +372,37 @@ const metaSummary = computed(() => {
 
 function onPollCreated() {
   pollCount.value++;
-  ElMessage.success('投票已发起，读者可在文末投票');
+  ElMessage.success('投票已发起');
+}
+
+// 从工具栏「插入投票」进入：必须先存一次草稿拿到博客 ID 才能挂投票
+function openPollInsert() {
+  if (!editingId.value) {
+    ElMessageBox.confirm(
+      '投票需要挂在这篇博客上，请先保存一次草稿。是否现在保存并继续？',
+      '先保存草稿',
+      { type: 'info', confirmButtonText: '保存并继续', cancelButtonText: '取消' },
+    ).then(async () => {
+      await saveBlog();
+      if (editingId.value) pollInsertDrawer.value = true;
+    }).catch(() => {});
+    return;
+  }
+  pollInsertDrawer.value = true;
+}
+
+// 投票创建成功后，在光标处插入占位符；详情页按占位符位置渲染投票卡
+function onPollInserted(id: number) {
+  pollCount.value++;
+  const placeholder = `\n\n[[poll:${id}]]\n\n`;
+  // 投票是用户自己插入的结构块，不是 AI 生成内容，不能置 aiUsed 标识（176 号令）
+  if (editorMode.value === 'md' && cherryInstance) {
+    if (!insertAtCursor(cherryInstance, placeholder)) blogContent.value += placeholder;
+  } else {
+    // 富文本模式：占位符用 <p> 包住，保存时 htmlToMarkdown 会保留为独立段落
+    richTextContent.value += `<p>[[poll:${id}]]</p>`;
+  }
+  ElMessage.success('投票已插入正文光标处');
 }
 
 async function loadPollCount() {
@@ -657,6 +716,15 @@ onBeforeUnmount(() => {
 <style scoped>
 .blog-editor { display: flex; flex-direction: column; height: 100vh; background: var(--bg-color); }
 
+/* 底部插入工具条：内容输入类控件统一在编辑器下方 */
+.be-insert-bar {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 6px 16px; border-top: 1px solid var(--border-color);
+  background: var(--bg-card, #fff); flex-shrink: 0;
+}
+.be-insert-label { font-size: 0.78rem; color: var(--text-muted); margin-right: 4px; }
+.be-insert-hint { font-size: 0.75rem; color: var(--text-muted); margin-left: auto; }
+
 /* 顶部工具栏 */
 .be-toolbar {
   display: flex; align-items: center; justify-content: space-between;
@@ -735,9 +803,10 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   color: var(--text-muted);
 }
-/* 抽屉挂到 body 上：窄屏改成整宽，避免右侧只露一条缝 */
+/* 发布设置居中弹窗：内容多时弹窗内部滚动，不要撑破视口 */
+:global(.be-meta-dialog) .el-dialog__body { max-height: 70vh; overflow-y: auto; padding-right: 18px; }
 @media (max-width: 767px) {
-  :global(.be-meta-drawer) { width: 92% !important; }
+  :global(.be-meta-dialog) { width: 92% !important; }
 }
 .be-header-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
 .be-summary-input { flex: 1; min-width: 200px; }
