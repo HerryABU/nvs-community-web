@@ -541,6 +541,16 @@ a:hover {
   padding: 0 28px 24px !important;
 }
 
+/* 博客发布设置内容多，弹窗内部滚动，保证底部发布按钮始终可见。
+   必须写全局：该弹窗 append-to-body，SFC scoped 样式作用不到。 */
+.be-meta-dialog .el-dialog__body {
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+@media (max-width: 767px) {
+  .be-meta-dialog { width: 92% !important; }
+}
+
 .el-overlay {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);

@@ -803,11 +803,7 @@ onBeforeUnmount(() => {
   line-height: 1.5;
   color: var(--text-muted);
 }
-/* 发布设置居中弹窗：内容多时弹窗内部滚动，不要撑破视口 */
-:global(.be-meta-dialog) .el-dialog__body { max-height: 70vh; overflow-y: auto; padding-right: 18px; }
-@media (max-width: 767px) {
-  :global(.be-meta-dialog) { width: 92% !important; }
-}
+/* 发布设置弹窗的滚动样式在 global.css（append-to-body，scoped 不生效） */
 .be-header-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
 .be-summary-input { flex: 1; min-width: 200px; }
 .be-tags-select { width: 200px; flex-shrink: 0; }
