@@ -6,6 +6,7 @@
         <el-radio-button value="video">短视频</el-radio-button>
         <el-radio-button value="micro">图文（可贴图）</el-radio-button>
         <el-radio-button value="music">音乐</el-radio-button>
+        <el-radio-button value="note">笔记</el-radio-button>
       </el-radio-group>
     </div>
 
@@ -52,8 +53,35 @@
           </el-form-item>
         </template>
 
+        <!-- 笔记：图文长内容，多图 + 封面 + 正文，上传页按阅读体验专业化 -->
+        <template v-else-if="kind === 'note'">
+          <el-form-item label="封面">
+            <div class="cp-upload">
+              <input ref="coverInput" type="file" accept="image/*" hidden @change="onCoverPick" />
+              <img v-if="coverUrl" :src="media(coverUrl)" class="cp-cover" alt="封面预览" />
+              <el-button size="small" @click="coverInput?.click()">
+                {{ coverUrl ? '更换封面' : '上传封面（可选，不传则用首图）' }}
+              </el-button>
+              <div class="cp-hint">建议 16:9 横图，列表卡片与分享预览都会用到。</div>
+            </div>
+          </el-form-item>
+          <el-form-item label="配图">
+            <div class="cp-upload">
+              <input ref="imageInput" type="file" accept="image/*" multiple hidden @change="onImagesPick" />
+              <div class="cp-grid">
+                <div v-for="(u, i) in images" :key="i" class="cp-thumb">
+                  <img :src="media(u)" :alt="`图${i + 1}`" />
+                  <button @click="images.splice(i, 1)">×</button>
+                </div>
+                <button v-if="images.length < maxImages" class="cp-add" @click="imageInput?.click()">＋</button>
+              </div>
+              <div class="cp-hint">支持 Ctrl+V 粘贴图片，最多 {{ maxImages }} 张，单张 ≤10MB。图片按选择顺序插入正文。</div>
+            </div>
+          </el-form-item>
+        </template>
+
         <!-- 微文多图 -->
-        <template v-else>
+        <template v-else-if="kind === 'micro'">
           <el-form-item label="配图">
             <div class="cp-upload">
               <input ref="imageInput" type="file" accept="image/*" multiple hidden @change="onImagesPick" />
@@ -132,6 +160,7 @@ import { feedApi } from '@/api/feed';
 import { uploadApi } from '@/api/social';
 import { authApi } from '@/api/auth';
 import { getAppPrefix } from '@/utils/prefix';
+import { postPath, type RoutePost } from '@/utils/feedRoute';
 import { useAuthStore } from '@/stores/auth';
 import { usePasteImage } from '@/composables/usePasteImage';
 import { pollApi } from '@/api/poll';
@@ -163,7 +192,7 @@ function media(u?: string) {
 }
 
 const initialKind = String(route.query.kind || '');
-const kind = ref(['video', 'micro', 'music'].includes(initialKind) ? initialKind : 'micro');
+const kind = ref(['video', 'micro', 'music', 'note'].includes(initialKind) ? initialKind : 'micro');
 const title = ref('');
 const content = ref('');
 const tags = ref('');
@@ -348,7 +377,7 @@ async function onImagesPick(e: Event) {
 
 // Ctrl+V 粘贴图片：微文进配图列表，短视频进封面
 usePasteImage({
-  enabled: computed(() => kind.value === 'micro'),
+  enabled: computed(() => kind.value === 'micro' || kind.value === 'note'),
   multiple: true, maxSizeMB: 10,
   onImage: (f) => uploadMicroImage(f),
   onError: (m) => ElMessage.warning(m),
@@ -366,6 +395,9 @@ async function publish() {
   if (kind.value === 'music' && !audioUrl.value) { ElMessage.warning('请先上传音乐'); return; }
   if (kind.value === 'micro' && !content.value.trim() && images.value.length === 0) {
     ElMessage.warning('写点什么或上传一张图'); return;
+  }
+  if (kind.value === 'note' && !content.value.trim()) {
+    ElMessage.warning('笔记需要写正文'); return;
   }
   const pollErr = pollDraftError();
   if (pollErr) { ElMessage.warning(pollErr); return; }
@@ -399,8 +431,8 @@ async function publish() {
       }
     }
     ElMessage.success('发布成功');
-    // 跳到独立详情页：视频能直接在播放器里看、评论就在下面
-    router.push(`/video/${id}`);
+    // 按内容类型跳独立详情页（笔记走 /note/:id）
+    router.push(postPath({ id, kind: kind.value, images: images.value } as RoutePost));
   } catch (err: any) { ElMessage.error(err?.response?.data?.message || '发布失败'); }
   finally { publishing.value = false; }
 }

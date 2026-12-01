@@ -68,7 +68,7 @@ var knownSPARoots = map[string]bool{
 	// 内容为「发现」一个入口；详情按类型落到各自独立路由，刷新/深链都必须是 200。
 	// 旧频道页 /videos /images /micro 仅作历史链接兼容，不再出现在导航里。
 	"videos": true, "video": true, "images": true,
-	"image": true, "music": true, "tag": true,
+	"image": true, "music": true, "tag": true, "note": true,
 }
 
 // firstPathSegment 返回去前导斜杠后的路径首段，如 "novel/1"→"novel"，"admin"→"admin"

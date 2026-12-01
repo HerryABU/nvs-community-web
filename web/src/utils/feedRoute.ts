@@ -17,6 +17,7 @@ export function postPath(p: RoutePost): string {
   const kind = p.kind || 'micro';
   if (kind === 'video') return `/video/${p.id}`;
   if (kind === 'music') return `/music/${p.id}`;
+  if (kind === 'note') return `/note/${p.id}`;
   const images = Array.isArray(p.images) ? p.images : [];
   return images.length ? `/image/${p.id}` : `/micro/${p.id}`;
 }
@@ -24,6 +25,7 @@ export function postPath(p: RoutePost): string {
 export const POST_KIND_LABEL: Record<string, string> = {
   video: '视频',
   music: '音乐',
+  note: '笔记',
   micro: '图文',
   image: '图片',
 };

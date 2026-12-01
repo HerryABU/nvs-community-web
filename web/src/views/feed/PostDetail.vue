@@ -110,7 +110,7 @@
         <div v-for="r in rail" :key="r.id" class="vd-rail-item" @click="$router.push(postPath(r))">
           <div class="vd-rail-cover">
             <img v-if="r.cover_url || r.images?.length" :src="mediaUrl(r.cover_url || r.images?.[0])" :alt="r.title" loading="lazy" />
-            <span v-else class="vd-rail-ph">{{ r.kind === 'music' ? '🎵' : r.kind === 'video' ? '🎬' : '✍️' }}</span>
+            <span v-else class="vd-rail-ph">{{ r.kind === 'music' ? '🎵' : r.kind === 'video' ? '🎬' : r.kind === 'note' ? '📝' : '✍️' }}</span>
             <span v-if="r.duration" class="vd-rail-dur">{{ formatDuration(r.duration) }}</span>
           </div>
           <div class="vd-rail-info">

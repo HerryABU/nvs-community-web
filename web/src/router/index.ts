@@ -185,6 +185,7 @@ const router = createRouter({
     { path: '/music/:id', name: 'music-detail', component: () => import('@/views/feed/PostDetail.vue') },
     { path: '/image/:id', name: 'image-detail', component: () => import('@/views/feed/PostDetail.vue') },
     { path: '/micro/:id', name: 'micro-detail', component: () => import('@/views/feed/PostDetail.vue') },
+    { path: '/note/:id', name: 'note-detail', component: () => import('@/views/feed/PostDetail.vue') },
     // 竖滑短视频（全屏 scroll-snap）：从发现页的视频卡片可进入
     { path: '/shorts', name: 'shorts', component: () => import('@/views/videos/ShortsPage.vue') },
     // 旧频道路由保留兼容历史链接，但导航里不再露出入口

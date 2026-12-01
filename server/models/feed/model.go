@@ -22,6 +22,8 @@ const (
 	KindVideo = "video"
 	KindMicro = "micro"
 	KindMusic = "music"
+	// KindNote 笔记：偏图文长内容，以多图 + 正文为主，上传页按「笔记」形态专业化
+	KindNote = "note"
 
 	StatusDraft     = "draft"
 	StatusPending   = "pending"
@@ -124,7 +126,7 @@ func init() {
 
 func NormalizeKind(k string) string {
 	s := strings.ToLower(strings.TrimSpace(k))
-	if s == KindVideo || s == KindMusic {
+	if s == KindVideo || s == KindMusic || s == KindNote {
 		return s
 	}
 	return KindMicro
@@ -157,6 +159,9 @@ func CreatePost(userID uint, in PostInput) (*Post, error) {
 	}
 	if kind == KindMicro && content == "" && len(in.Images) == 0 {
 		return nil, errors.New("微文需要正文或图片")
+	}
+	if kind == KindNote && content == "" {
+		return nil, errors.New("笔记需要正文")
 	}
 	status := strings.TrimSpace(in.Status)
 	switch status {
@@ -260,7 +265,7 @@ func ListPosts(opt ListOptions) ([]Post, int64, error) {
 	}
 	kind, scope, authorID, viewerID := opt.Kind, opt.Scope, opt.AuthorID, opt.ViewerID
 	q := models.DB.Model(&Post{}).Where("status = ?", StatusPublished)
-	if kind == KindVideo || kind == KindMicro || kind == KindMusic {
+	if kind == KindVideo || kind == KindMicro || kind == KindMusic || kind == KindNote {
 		q = q.Where("kind = ?", kind)
 	}
 	// 图片页：只要真的带图的内容（images 是 JSON 数组字符串，空数组要排除）
@@ -482,6 +487,8 @@ func CreateComment(postID, userID, parentID uint, content string) (*Comment, err
 	link := "/shorts/" + fmt.Sprint(postID)
 	if p.Kind == KindMicro {
 		link = "/micro/" + fmt.Sprint(postID)
+	} else if p.Kind == KindNote {
+		link = "/note/" + fmt.Sprint(postID)
 	}
 	_ = models.PushNotification(userID, p.UserID, "feed_comment",
 		"你的内容收到新评论", truncate(content, 60), link)
