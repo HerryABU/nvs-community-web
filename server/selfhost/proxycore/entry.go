@@ -3,7 +3,6 @@ package proxycore
 import (
 	"crypto/tls"
 	"encoding/json"
-	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"nvs-server/selfhost/isolation/cookie"
+	"nvs-server/selfhost/outbound"
 	"nvs-server/selfhost/rewrite"
 	"nvs-server/selfhost/target"
 )
@@ -57,7 +57,7 @@ func (m *Manager) buildEntry(r Route) (*Entry, error) {
 			}
 			return &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
 		}(),
-		DialContext:           (&net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}).DialContext,
+		DialContext:           outbound.SafeDialContext(timeout),
 		MaxIdleConns:          256,
 		MaxIdleConnsPerHost:   64,
 		IdleConnTimeout:       90 * time.Second,

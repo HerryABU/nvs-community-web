@@ -40,6 +40,7 @@ func isoTableFor(t *testing.T, name, targetURL, mode string, extra func(*config.
 		Scheme: p.Scheme, Host: p.Host, Root: p.Root,
 		Mode: m, Timeout: 5, HostMode: config.HostModeKeep, Enabled: true,
 		CookieHat: name + "__", MaxRewriteBytes: config.DefaultMaxRewriteBytes,
+		AllowLoopback: true, // 测试后端是 httptest 本机服务
 	}
 	if extra != nil {
 		extra(svc)

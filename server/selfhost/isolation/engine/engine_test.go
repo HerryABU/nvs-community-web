@@ -110,6 +110,13 @@ func newBackend(t *testing.T, htmlBody string) *backend {
 
 func buildEngine(t *testing.T, f *config.File) *Engine {
 	t.Helper()
+	// 测试后端都是 httptest 的 127.0.0.1；生产 SSRF 防护默认拒绝回环，
+	// 这里统一开口子，避免每个用例重复声明（真实配置不会走这条路径）。
+	for i := range f.Services {
+		if strings.Contains(f.Services[i].Target, "127.0.0.1") {
+			f.Services[i].AllowLoopback = true
+		}
+	}
 	svcs, err := f.Build()
 	if err != nil {
 		t.Fatalf("配置构建失败: %v", err)
@@ -466,8 +473,8 @@ func TestReloadHotSwap(t *testing.T) {
 	}
 
 	svcs, err := (&config.File{Services: []config.Spec{
-		{Name: "A", Target: a.addr, Mode: "strip"},
-		{Name: "B", Target: b.addr, Mode: "strip"},
+		{Name: "A", Target: a.addr, Mode: "strip", AllowLoopback: true},
+		{Name: "B", Target: b.addr, Mode: "strip", AllowLoopback: true},
 	}}).Build()
 	if err != nil {
 		t.Fatal(err)

@@ -40,6 +40,7 @@ type Service struct {
 	DropForeign     bool          `json:"drop_foreign_cookies"`
 	PassThroughFix  bool          `json:"passthrough_location_prefix"`
 	Enabled         bool          `json:"enabled"`
+	AllowLoopback   bool          `json:"-"`
 }
 
 // TimeoutDuration 返回转发超时。
@@ -93,6 +94,9 @@ type Spec struct {
 	DropForeignCookie *bool    `yaml:"drop_foreign_cookies"`
 	PassThroughFix    bool     `yaml:"passthrough_location_prefix"`
 	Enabled           *bool    `yaml:"enabled"`
+	// AllowLoopback 仅供本机测试后端使用；生产配置绝不要开启——
+	// 开启后代理可访问 127.0.0.1，等于把平台内部接口暴露给用户项目。
+	AllowLoopback bool `yaml:"allow_loopback"`
 }
 
 // File 是 isolation.yaml 的完整结构（显式配置表，FR-2）。
@@ -254,6 +258,7 @@ func (f *File) buildOne(sp Spec, idx int, issues *[]string) *Service {
 		DropForeign:     dropForeign,
 		PassThroughFix:  sp.PassThroughFix,
 		Enabled:         enabled,
+		AllowLoopback:   sp.AllowLoopback,
 	}
 
 	if err := validateService(svc); err != nil {

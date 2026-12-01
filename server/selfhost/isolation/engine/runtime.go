@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"nvs-server/selfhost/isolation/config"
 	"nvs-server/selfhost/isolation/diag"
 	"nvs-server/selfhost/isolation/metrics"
+	"nvs-server/selfhost/outbound"
 )
 
 // bufferPool 复用小缓冲区，降低高并发下的分配与 GC 压力。
@@ -40,15 +42,15 @@ func newTransportPool() *transportPool {
 	return &transportPool{m: make(map[string]*http.Transport)}
 }
 
-func (p *transportPool) get(scheme, host string, timeout time.Duration) *http.Transport {
-	key := scheme + "|" + host + "|" + timeout.String()
+func (p *transportPool) get(scheme, host string, timeout time.Duration, allowLoopback bool) *http.Transport {
+	key := scheme + "|" + host + "|" + timeout.String() + "|loopback=" + strconv.FormatBool(allowLoopback)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if t, ok := p.m[key]; ok {
 		return t
 	}
 	t := &http.Transport{
-		DialContext:           (&net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}).DialContext,
+		DialContext:           outbound.SafeDialContext(timeout, allowLoopback),
 		MaxIdleConns:          512,
 		MaxIdleConnsPerHost:   128,
 		IdleConnTimeout:       90 * time.Second,
@@ -113,7 +115,7 @@ func newRuntime(svc *config.Service, pool *transportPool, reg *metrics.Registry,
 	rt.counters = reg.For(svc.Name)
 	rt.breaker = breaker.New(brCfg.Failures, time.Duration(brCfg.Cooldown)*time.Second)
 
-	transport := pool.get(svc.Scheme, svc.Host, svc.TimeoutDuration())
+	transport := pool.get(svc.Scheme, svc.Host, svc.TimeoutDuration(), svc.AllowLoopback)
 	rt.proxy = &httputil.ReverseProxy{
 		Rewrite:        rt.rewrite,
 		ModifyResponse: rt.modifyResponse,
