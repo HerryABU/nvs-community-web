@@ -606,6 +606,9 @@ func registerProtected(r *gin.Engine) {
 		protected.GET("/selfhost/projects", selfhosthandler.ListMyProjects)
 		protected.POST("/selfhost/projects", selfhosthandler.CreateProject)
 		protected.GET("/selfhost/projects/:id", selfhosthandler.GetProject)
+		// 用户查看自己项目的资源用量（仅本人，不暴露给他人）
+		protected.GET("/selfhost/monitor", selfhosthandler.MyMonitor)
+		protected.GET("/selfhost/projects/:id/monitor", selfhosthandler.MyProjectHealth)
 		protected.PUT("/selfhost/projects/:id", selfhosthandler.UpdateProject)
 		protected.DELETE("/selfhost/projects/:id", selfhosthandler.DeleteProject)
 		protected.POST("/selfhost/projects/:id/submit", selfhosthandler.SubmitForReview)
