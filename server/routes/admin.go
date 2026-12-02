@@ -623,6 +623,8 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.POST("/selfhost/monitor-refresh", selfhosthandler.AdminRefreshMonitor)
 		adminGrp.GET("/selfhost/monitor/:id", selfhosthandler.AdminProjectHealth)
 		adminGrp.PUT("/selfhost/limits", selfhosthandler.AdminSaveLimit)
+		adminGrp.GET("/selfhost/scans", selfhosthandler.AdminScans)
+		adminGrp.POST("/selfhost/users/:id/ban", selfhosthandler.AdminBanUser)
 		adminGrp.GET("/selfhost/port-maps", selfhosthandler.AdminListPortMaps)
 		adminGrp.POST("/selfhost/port-maps", selfhosthandler.AdminSavePortMap)
 		adminGrp.PUT("/selfhost/port-maps/:id/toggle", selfhosthandler.AdminTogglePortMap)

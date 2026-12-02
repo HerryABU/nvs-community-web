@@ -89,3 +89,31 @@ func MyMonitor(c *gin.Context) {
 	}
 	infra.Success(c, gin.H{"items": mine})
 }
+
+// GET /api/admin/selfhost/scans — 上传安全扫描记录
+func AdminScans(c *gin.Context) {
+	list, err := selfhost.RecentScans(100)
+	if err != nil {
+		infra.InternalError(c, "扫描记录读取失败")
+		return
+	}
+	infra.Success(c, gin.H{"items": list})
+}
+
+// POST /api/admin/selfhost/users/:id/ban — 封禁/解封用户的自托管功能
+func AdminBanUser(c *gin.Context) {
+	uid := parseUint(c.Param("id"))
+	var req struct {
+		Banned bool   `json:"banned"`
+		Reason string `json:"reason"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		infra.BadRequest(c, "请求有误")
+		return
+	}
+	if err := selfhost.BanUser(uid, req.Banned, req.Reason); err != nil {
+		infra.InternalError(c, "操作失败")
+		return
+	}
+	infra.SuccessMessage(c, "已更新用户自托管权限", nil)
+}

@@ -12,6 +12,7 @@ import (
 	"nvs-server/middleware"
 	"nvs-server/models"
 	softdel "nvs-server/models/softdel"
+	"nvs-server/security"
 	"nvs-server/selfhost"
 	"nvs-server/selfhost/isolation/probe"
 	"nvs-server/selfhost/target"
@@ -87,12 +88,17 @@ func ListMyProjects(c *gin.Context) {
 
 // POST /api/selfhost/projects
 func CreateProject(c *gin.Context) {
+	uid := middleware.UserID(c)
+	if selfhost.IsUserBanned(uid) {
+		infra.Forbidden(c, "你的自托管功能已被管理员停用")
+		return
+	}
 	var in selfhost.Project
 	if err := c.ShouldBindJSON(&in); err != nil {
 		infra.BadRequest(c, "请求有误，请检查后重试")
 		return
 	}
-	p, err := selfhost.CreateProject(middleware.UserID(c), in)
+	p, err := selfhost.CreateProject(uid, in)
 	if err != nil {
 		infra.BadRequest(c, err.Error())
 		return
@@ -190,6 +196,10 @@ func UploadFile(c *gin.Context) {
 		infra.Forbidden(c, "只能上传自己的项目文件")
 		return
 	}
+	if !isAdmin(c) && selfhost.IsUserBanned(p.UserID) {
+		infra.Forbidden(c, "你的自托管功能已被管理员停用")
+		return
+	}
 	if kind != "source" && kind != "binary" {
 		infra.BadRequest(c, "文件类型不合法")
 		return
@@ -238,6 +248,22 @@ func UploadFile(c *gin.Context) {
 		infra.InternalError(c, "文件保存失败")
 		return
 	}
+
+	// 落盘后做静态恶意指令扫描：critical/high 阻断并自动关停 + 上报警台
+	verdict, threats, warnings, detail := selfhost.ScanUpload(fh, kind, c.Query("name"))
+	scan := &selfhost.FileScan{
+		ProjectID: p.ID, UserID: p.UserID, Kind: kind,
+		FileName: c.Query("name"), Verdict: verdict,
+		Threats: security.ThreatsToJSON(threats), Warnings: security.ThreatsToJSON(warnings),
+		Detail: detail,
+	}
+	_ = selfhost.SaveScan(scan)
+	if verdict == selfhost.ScanBlocked {
+		selfhost.HandleMaliciousUpload(p, scan, middleware.UserID(c))
+		infra.Forbidden(c, "文件命中恶意指令特征，已拒绝并关停项目；管理员已收到告警")
+		return
+	}
+
 	if err := selfhost.AttachFile(p, kind, rel, c.Query("name")); err != nil {
 		infra.InternalError(c, "项目更新失败")
 		return
