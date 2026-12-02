@@ -12,7 +12,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -58,6 +57,10 @@ func filterFontPath(p string) string {
 }
 
 func runMark(input, output, vf, label string, audioOnly bool) error {
+	// AIGC 交付文件也走同一道输入闸门（视频或音频容器均可）
+	if _, err := ValidateMediaForMark(input); err != nil {
+		return err
+	}
 	bin, err := ffmpegPath()
 	if err != nil {
 		return err
@@ -79,7 +82,7 @@ func runMark(input, output, vf, label string, audioOnly bool) error {
 		"-metadata", "description="+label,
 		output,
 	)
-	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd := buildCommand(ctx, bin, args)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {

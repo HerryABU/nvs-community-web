@@ -107,6 +107,11 @@ func Available() bool {
 // ExtractFrame 从 input 里挑一帧（分析开头 maxFrames 帧）输出 JPEG。
 // 失败时返回错误；调用方自行决定是否降级。
 func ExtractFrame(input string, maxFrames int, targetWidth int) (Frame, error) {
+	// 第一道闸门：输入必须是可识别的视频容器，且不超过大小上限。
+	// 不能把用户上传的任意字节直接喂给 ffmpeg。
+	if _, err := ValidateMediaForFrame(input); err != nil {
+		return Frame{}, err
+	}
 	bin, err := ffmpegPath()
 	if err != nil {
 		return Frame{}, err
@@ -129,14 +134,14 @@ func ExtractFrame(input string, maxFrames int, targetWidth int) (Frame, error) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, bin,
+	cmd := buildCommand(ctx, bin, []string{
 		"-hide_banner", "-loglevel", "error", "-y",
 		"-i", input,
 		"-vf", vf,
 		"-frames:v", "1",
 		"-q:v", "3",
 		out,
-	)
+	})
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
@@ -159,6 +164,10 @@ func ExtractFrame(input string, maxFrames int, targetWidth int) (Frame, error) {
 
 // Duration 视频时长（秒），取不到返回 0（不视为错误）
 func Duration(input string) int {
+	// 与抽帧同一道输入闸门，拒绝伪装/超大文件
+	if _, err := ValidateMediaForFrame(input); err != nil {
+		return 0
+	}
 	bin, err := ffmpegPath()
 	if err != nil {
 		return 0
@@ -166,7 +175,7 @@ func Duration(input string) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	// -i 不带输出：ffmpeg 会把时长打到 stderr，读 Duration: 行即可，省一个 ffprobe 依赖
-	cmd := exec.CommandContext(ctx, bin, "-hide_banner", "-i", input)
+	cmd := buildCommand(ctx, bin, []string{"-hide_banner", "-i", input})
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	_ = cmd.Run()

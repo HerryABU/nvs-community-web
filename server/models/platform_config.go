@@ -143,6 +143,11 @@ func GetNovelVisitorMode() string {
 
 // GetPlatformConfig 获取单个平台配置值
 func GetPlatformConfig(key string) string {
+	// DB 尚未初始化时（单测、启动早期、init 里的 provider）安全返回空值，
+	// 不能让 nil pointer panic 打挂调用方。
+	if DB == nil {
+		return ""
+	}
 	var cfg PlatformConfig
 	if err := DB.Where("key = ?", key).First(&cfg).Error; err != nil {
 		return ""

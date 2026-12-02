@@ -12,6 +12,13 @@
         </div>
         <p v-if="ffmpeg.path" class="dep-path">{{ ffmpeg.path }}</p>
         <p v-if="ffmpeg.hint" class="dep-hint">{{ ffmpeg.hint }}</p>
+        <div v-if="ffmpeg.hardening?.length" class="dep-hardening">
+          <div class="dep-hardening-title">输入安全加固</div>
+          <div v-for="(h, i) in ffmpeg.hardening" :key="i" class="dep-hardening-row">
+            <span :class="ffmpeg.sandbox || i < 2 ? 'ok' : 'warn'">{{ ffmpeg.sandbox || i < 2 ? '✓' : '!' }}</span>
+            <span>{{ h }}</span>
+          </div>
+        </div>
         <div class="dep-actions">
           <el-input v-model="ffmpegPath" size="small" clearable
             placeholder="FFmpeg 可执行文件路径（如 C:\ffmpeg\bin\ffmpeg.exe），留空则自动探测 PATH" />
@@ -153,4 +160,9 @@ onMounted(load);
 .dep-hint { font-size: 0.78rem; color: var(--text-muted); line-height: 1.6; margin: 8px 0 0; }
 .dep-actions { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .dep-label { font-size: 0.82rem; white-space: nowrap; }
+.dep-hardening { margin-top: 12px; padding: 10px 12px; border-radius: var(--border-radius-md); background: var(--color-background-secondary); }
+.dep-hardening-title { font-size: 0.82rem; font-weight: 500; margin-bottom: 6px; }
+.dep-hardening-row { display: flex; gap: 8px; font-size: 0.78rem; line-height: 1.6; color: var(--color-text-secondary); }
+.dep-hardening-row .ok { color: var(--color-text-success); flex-shrink: 0; }
+.dep-hardening-row .warn { color: var(--color-text-warning); flex-shrink: 0; }
 </style>

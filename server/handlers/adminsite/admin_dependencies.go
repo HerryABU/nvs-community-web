@@ -1,6 +1,7 @@
 package adminsite
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -43,6 +44,18 @@ func GetDependencies(c *gin.Context) {
 			"path":       path,
 			"configured": strings.TrimSpace(models.GetPlatformConfig(ffmpegPathKey)) != "",
 			"hint":       hint,
+			// ffmpeg 输入不可信：安全加固说明（管理员必须知道当前边界在哪）
+			"sandbox":         mediacover.SandboxEnabled(),
+			"max_input_bytes": mediacover.MaxInputBytes,
+			"hardening": []string{
+				"调用前按文件头校验真实媒体容器格式（不信任扩展名），拒绝伪装文件与超过 " +
+					fmt.Sprintf("%d MB", mediacover.MaxInputBytes/(1<<20)) + " 的输入",
+				"调用时限制线程数 / 分析数据量 / 单次内存分配，并保留执行超时",
+				map[bool]string{
+					true:  "已配置隔离环境包装器，ffmpeg 在其中运行",
+					false: "⚠ 当前为裸进程调用：ffmpeg 在宿主进程空间解析用户上传文件，建议配置隔离环境（Docker / microVM）",
+				}[mediacover.SandboxEnabled()],
+			},
 		},
 		"isolation":   selfhost.ProbeIsolationRuntimes(false),
 		"exec_policy": selfhost.GetExecPolicy(),
