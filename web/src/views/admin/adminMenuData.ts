@@ -127,6 +127,7 @@ export const adminMenuCategories: AdminMenuCategory[] = [
       { title: '用量与隔离', desc: '项目上下行流量 / 占用体积 · 跨空间访问自检', path: '/admin/selfhost/usage', icon: DataAnalysis, color: 'var(--gradient-amber)' },
       { title: '资源体检', desc: '流量限额 · 数据占用 · 权限配置，逐项目检测并可超额拦截', path: '/admin/selfhost/monitor', icon: Odometer, color: 'var(--gradient-danger)' },
       { title: '路径隔离代理', desc: 'pass-through / strip / isolated 三种模式，GWh 同款', path: '/admin/selfhost/iso-services', icon: Operation, color: 'var(--gradient-indigo)' },
+      { title: '安全扫描', desc: '上传恶意指令检测 · 自动关停警台告警 · 用户封禁', path: '/admin/selfhost/security', icon: Lock, color: 'var(--gradient-danger)' },
     ],
   },
   {

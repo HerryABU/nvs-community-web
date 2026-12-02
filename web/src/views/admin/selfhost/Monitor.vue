@@ -160,6 +160,10 @@
         <el-form-item label="文件数上限">
           <el-input-number v-model="limitInput.maxFileCount" :min="0" :step="10" controls-position="right" />
         </el-form-item>
+        <el-form-item label="带宽上限 (KB/s)">
+          <el-input-number v-model="limitInput.rateLimitKBPS" :min="0" :step="100" controls-position="right" />
+          <span class="hint" style="margin-left: 8px; font-size: 0.78rem; color: var(--text-light)">0 = 不限；对响应体逐字节限速</span>
+        </el-form-item>
         <el-form-item label="超额处理">
           <el-radio-group v-model="limitInput.enforceMode">
             <el-radio-button value="off">不检测</el-radio-button>
@@ -209,6 +213,7 @@ const limitInput = ref({
   monthlyDownMB: 0,
   maxStorageMB: 0,
   maxFileCount: 0,
+  rateLimitKBPS: 0,
   enforceMode: 'warn' as 'off' | 'warn' | 'block',
   note: '',
 });
@@ -288,6 +293,7 @@ function openLimit(row: ProjectHealth) {
     monthlyDownMB: toMB(l.monthly_down_bytes),
     maxStorageMB: toMB(l.max_storage_bytes),
     maxFileCount: l.max_file_count || 0,
+    rateLimitKBPS: l.rate_limit_kbps || 0,
     enforceMode: (l.enforce_mode as 'off' | 'warn' | 'block') || 'warn',
     note: l.note || '',
   };
@@ -308,6 +314,7 @@ async function saveLimit() {
       monthly_down_bytes: fromMB(v.monthlyDownMB),
       max_storage_bytes: fromMB(v.maxStorageMB),
       max_file_count: v.maxFileCount,
+      rate_limit_kbps: v.rateLimitKBPS,
       enforce_mode: v.enforceMode,
       note: v.note,
     });

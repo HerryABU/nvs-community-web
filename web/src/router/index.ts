@@ -476,6 +476,12 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
+      path: '/admin/selfhost/security',
+      name: 'admin-selfhost-security',
+      component: () => import('@/views/admin/selfhost/SecurityScan.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
       path: '/admin/selfhost/iso-services',
       name: 'admin-selfhost-iso-services',
       component: () => import('@/views/admin/selfhost/IsoServices.vue'),

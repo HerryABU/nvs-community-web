@@ -504,6 +504,13 @@ export const selfhostApi = {
   adminSaveLimit(payload: Partial<ProjectLimit>) {
     return api.put<{ code: number; data: { limit: ProjectLimit } }>('/admin/selfhost/limits', payload);
   },
+  // 上传安全扫描记录与用户封禁
+  adminScans() {
+    return api.get<{ code: number; data: { items: any[] } }>('/admin/selfhost/scans');
+  },
+  adminBanUser(userId: number, data: { banned: boolean; reason: string }) {
+    return api.post(`/admin/selfhost/users/${userId}/ban`, data);
+  },
   adminRefreshMonitor() {
     return api.post<{ code: number }>('/admin/selfhost/monitor-refresh');
   },
