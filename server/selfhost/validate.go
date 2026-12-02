@@ -76,7 +76,7 @@ var reservedProxyPrefixes = map[string]bool{
 	"police": true, "reading": true, "topics": true, "user": true, "wallet": true,
 	"membership": true, "collab": true, "live": true, "oc": true, "ai-write": true,
 	"subculture": true, "federation": true, "shorts": true, "micro": true,
-	"blog-theme": true, "discover": true,
+	"blog-theme": true, "discover": true, "note": true,
 }
 
 func ValidatePrefix(s string) error {
@@ -181,3 +181,10 @@ func ValidateUpstream(raw string) (string, error) {
 }
 
 // ─── 查询 ───
+
+// IsReservedSPARoot 判断首段是否是平台保留路径（API / 静态资源 / 前端 SPA 根）。
+// 供运行期二次判定使用：即使历史脏数据把保留字写进了代理路由表，
+// 也不能让它劫持平台自己的页面与接口。
+func IsReservedSPARoot(first string) bool {
+	return reservedProxyPrefixes[strings.ToLower(strings.TrimSpace(first))]
+}

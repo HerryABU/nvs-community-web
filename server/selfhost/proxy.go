@@ -127,10 +127,25 @@ func InvalidateRoutes() {
 
 // Matchable 供 NoRoute 先判「这是代理路由」还是「前端 SPA 路由」。
 func Matchable(path, host string) bool {
+	// 运行期二次判定：配置期已用 ValidatePrefix 挡住保留字，但历史脏数据
+	// 或人工改库可能绕过。这里在每次请求进入时再判一次——平台自己的
+	// 页面/接口/静态资源首段绝不能被代理路由劫持。
+	first := firstSegment(path)
+	if IsReservedSPARoot(first) {
+		return false
+	}
 	if IsoEngine().Matches(path) {
 		return true
 	}
 	return manager().Matchable(path, host)
+}
+
+func firstSegment(path string) string {
+	s := strings.TrimPrefix(path, "/")
+	if i := strings.IndexByte(s, '/'); i >= 0 {
+		s = s[:i]
+	}
+	return s
 }
 
 // Handler 供 NoRoute 命中后转发；与 GWh 的 proxy.Manager.Handle 完全同构。
