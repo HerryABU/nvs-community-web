@@ -524,6 +524,8 @@ func refreshQuotaState() {
 	quotaMu.Lock()
 	blockedPrefix = next
 	quotaMu.Unlock()
+	// 带宽限速前缀与配额快照同一时机刷新（管理员改完限额立即生效）
+	refreshRateState()
 }
 
 // StartQuotaWatcher 后台每 60 秒刷新一次拦截快照；只启动一次。

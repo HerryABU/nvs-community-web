@@ -135,6 +135,8 @@ func Matchable(path, host string) bool {
 
 // Handler 供 NoRoute 命中后转发；与 GWh 的 proxy.Manager.Handle 完全同构。
 func Handler(c *gin.Context) {
+	// 带宽限流必须在两条转发路径之前应用（隔离引擎与普通代理）
+	ApplyRateLimit(c)
 	if IsoEngine().Matches(c.Request.URL.Path) {
 		IsoEngine().ServeHTTP(c.Writer, c.Request)
 		return
