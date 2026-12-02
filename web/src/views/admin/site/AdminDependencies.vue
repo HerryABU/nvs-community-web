@@ -26,6 +26,9 @@
           <h3>硬件隔离运行时 <span class="dep-sub">可执行程序自托管的安全边界</span></h3>
           <el-button size="small" :loading="probing" @click="refreshProbe">重新检测</el-button>
         </div>
+        <p class="dep-hint" style="margin: 0 0 12px">
+          平台不嵌入任何运行时二进制，只调用系统已安装的命令。下表为当前服务器的真实可用性（命令存在 + 关键前提满足）。
+        </p>
         <el-table :data="isolation" v-loading="probing" style="width: 100%">
           <el-table-column label="运行时" min-width="160">
             <template #default="{ row }">
@@ -43,6 +46,7 @@
           </el-table-column>
           <el-table-column label="版本" min-width="180" show-overflow-tooltip prop="version" />
           <el-table-column label="路径" min-width="180" show-overflow-tooltip prop="path" />
+          <el-table-column label="可用性详情" min-width="280" show-overflow-tooltip prop="requirement" />
           <el-table-column label="说明" min-width="220" show-overflow-tooltip prop="note" />
           <template #empty><el-empty description="未探测到隔离运行时" /></template>
         </el-table>
