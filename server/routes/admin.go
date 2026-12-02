@@ -123,6 +123,8 @@ func registerAdminArea(r *gin.Engine) {
 		// 依赖检测（FFmpeg 等可选外部命令）
 		adminGrp.GET("/dependencies", adminsite.GetDependencies)
 		adminGrp.PUT("/dependencies/ffmpeg", adminsite.SetFFmpegPath)
+		adminGrp.POST("/dependencies/isolation/refresh", adminsite.RefreshIsolationProbe)
+		adminGrp.PUT("/dependencies/exec", adminsite.SetExecPolicy)
 		// 日志脱敏配置（176号令合规：生产环境日志敏感信息脱敏）
 		adminGrp.GET("/log-redact", admingov.GetLogRedactConfig)
 		adminGrp.PUT("/log-redact", admingov.UpdateLogRedactConfig)

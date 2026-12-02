@@ -7,6 +7,7 @@ import (
 	"nvs-server/handlers/admincommon"
 	"nvs-server/mediacover"
 	"nvs-server/models"
+	"nvs-server/selfhost"
 	"nvs-server/utils/infra"
 )
 
@@ -43,6 +44,8 @@ func GetDependencies(c *gin.Context) {
 			"configured": strings.TrimSpace(models.GetPlatformConfig(ffmpegPathKey)) != "",
 			"hint":       hint,
 		},
+		"isolation":   selfhost.ProbeIsolationRuntimes(false),
+		"exec_policy": selfhost.GetExecPolicy(),
 	})
 }
 
@@ -69,4 +72,36 @@ func SetFFmpegPath(c *gin.Context) {
 		"path":      path,
 		"message":   map[bool]string{true: "FFmpeg 已就绪", false: "路径已保存，但未找到可用的 FFmpeg，请检查路径"}[ok],
 	})
+}
+
+// POST /api/admin/dependencies/isolation/refresh — 重新探测隔离运行时
+func RefreshIsolationProbe(c *gin.Context) {
+	if !admincommon.EnsureAdmin(c) {
+		return
+	}
+	list := selfhost.ProbeIsolationRuntimes(true)
+	infra.Success(c, gin.H{
+		"isolation":   list,
+		"exec_policy": selfhost.GetExecPolicy(),
+	})
+}
+
+// PUT /api/admin/dependencies/exec — 手动开启/关闭可执行程序自托管
+func SetExecPolicy(c *gin.Context) {
+	if !admincommon.EnsureAdmin(c) {
+		return
+	}
+	var req struct {
+		Enabled bool `json:"enabled"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		infra.BadRequest(c, "请求有误")
+		return
+	}
+	if err := selfhost.SetExecManualEnabled(req.Enabled); err != nil {
+		infra.InternalError(c, "保存失败")
+		return
+	}
+	p := selfhost.GetExecPolicy()
+	infra.Success(c, gin.H{"exec_policy": p, "message": p.Reason})
 }

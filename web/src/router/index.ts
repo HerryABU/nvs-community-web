@@ -304,6 +304,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/admin/dependencies',
+      name: 'admin-dependencies',
+      component: () => import('@/views/admin/site/AdminDependencies.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
       path: '/admin/categories',
       name: 'admin-categories',
       component: () => import('@/views/admin/content/AdminCategories.vue'),

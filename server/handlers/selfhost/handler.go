@@ -209,9 +209,11 @@ func UploadFile(c *gin.Context) {
 			infra.BadRequest(c, err.Error())
 			return
 		}
-	} else if err := selfhost.CheckBinaryName(c.Query("name")); err != nil {
-		infra.BadRequest(c, err.Error())
-		return
+	} else {
+		if err := selfhost.CheckBinaryName(c.Query("name")); err != nil {
+			infra.BadRequest(c, err.Error())
+			return
+		}
 	}
 	if p.ReviewStatus == selfhost.ReviewPending {
 		infra.BadRequest(c, "审核中的项目不能替换文件；请先撤回或等待审核")
@@ -229,6 +231,19 @@ func UploadFile(c *gin.Context) {
 	if fh.Size > limit {
 		infra.BadRequest(c, "文件超过大小上限（源码 50MB / 可执行文件 200MB）")
 		return
+	}
+	// 可执行程序自托管策略：无硬件隔离运行时时默认关闭。
+	// wasm 在浏览器沙箱执行，但仍校验文件头，防止 .exe 改名绕过。
+	if kind == "binary" {
+		var head [4]byte
+		if f, e := fh.Open(); e == nil {
+			_, _ = f.Read(head[:])
+			f.Close()
+		}
+		if err := selfhost.CheckExecAllowed(c.Query("name"), head[:]); err != nil {
+			infra.Forbidden(c, err.Error())
+			return
+		}
 	}
 	if _, err := selfhost.ProjectDir(p.UserID, p.ID); err != nil {
 		infra.InternalError(c, "存储目录创建失败")

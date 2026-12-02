@@ -251,6 +251,12 @@ export const adminApi = {
   setFfmpegPath(path: string) {
     return api.put('/admin/dependencies/ffmpeg', { path });
   },
+  refreshIsolationProbe() {
+    return api.post('/admin/dependencies/isolation/refresh');
+  },
+  setExecPolicy(enabled: boolean) {
+    return api.put('/admin/dependencies/exec', { enabled });
+  },
 
   // 内容处置申诉
   getAppeals(status?: string) {

@@ -5,10 +5,12 @@ import (
 )
 
 func ConfigSummary() map[string]interface{} {
+	p := GetExecPolicy()
 	return map[string]interface{}{
 		"source_required": SourceRequiredByConfig(),
-		"local_exec":      false,
-		"note":            "本机执行为预留能力，当前不接受启用",
+		"local_exec":      p.Enabled,
+		"exec_policy":     p,
+		"exec_note":       p.Reason,
 	}
 }
 
