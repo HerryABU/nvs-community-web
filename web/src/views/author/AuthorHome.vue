@@ -133,6 +133,62 @@
           </div>
         </el-tab-pane>
 
+        <!-- ---------- 动态（全部 feed） ---------- -->
+        <el-tab-pane :label="`动态 ${feedCounts.all || 0}`" name="feed" lazy>
+          <div class="feed-list" v-if="feedLists.all.length > 0">
+            <div v-for="post in feedLists.all" :key="post.id" class="blog-item" @click="$router.push(`/feed/${post.id}`)">
+              <div class="blog-title-row">
+                <el-tag size="small" style="margin-right:6px">{{ feedKindName(post.kind) }}</el-tag>
+                <span class="blog-item-title">{{ post.title || (post.content || '').slice(0, 60) || '无标题' }}</span>
+              </div>
+              <div class="blog-meta">
+                <span>{{ formatDate(post.created_at) }}</span>
+                <span>♥ {{ post.like_count || 0 }}</span>
+                <span>💬 {{ post.comment_count || 0 }}</span>
+              </div>
+              <p class="blog-summary" v-if="post.content">{{ post.content.slice(0, 120) }}</p>
+            </div>
+          </div>
+          <div v-else class="home-block-empty">还没有公开的动态</div>
+        </el-tab-pane>
+
+        <!-- ---------- 微文 ---------- -->
+        <el-tab-pane :label="`微文 ${feedCounts.micro || 0}`" name="micro" lazy>
+          <div class="feed-list" v-if="feedLists.micro.length > 0">
+            <div v-for="post in feedLists.micro" :key="post.id" class="blog-item" @click="$router.push(`/feed/${post.id}`)">
+              <div class="blog-title-row">
+                <span class="blog-item-title">{{ post.title || (post.content || '').slice(0, 60) || '无标题' }}</span>
+              </div>
+              <div class="blog-meta">
+                <span>{{ formatDate(post.created_at) }}</span>
+                <span>♥ {{ post.like_count || 0 }}</span>
+                <span>💬 {{ post.comment_count || 0 }}</span>
+              </div>
+              <p class="blog-summary" v-if="post.content">{{ post.content.slice(0, 120) }}</p>
+            </div>
+          </div>
+          <div v-else class="home-block-empty">还没有发布微文</div>
+        </el-tab-pane>
+
+        <!-- ---------- 短视频 ---------- -->
+        <el-tab-pane :label="`短视频 ${feedCounts.video || 0}`" name="video" lazy>
+          <div class="feed-list" v-if="feedLists.video.length > 0">
+            <div v-for="post in feedLists.video" :key="post.id" class="blog-item" @click="$router.push(`/feed/${post.id}`)">
+              <div class="blog-title-row">
+                <el-tag size="small" type="danger" style="margin-right:6px">▶ {{ fmtDuration(post.duration) }}</el-tag>
+                <span class="blog-item-title">{{ post.title || (post.content || '').slice(0, 60) || '无标题' }}</span>
+              </div>
+              <div class="blog-meta">
+                <span>{{ formatDate(post.created_at) }}</span>
+                <span>♥ {{ post.like_count || 0 }}</span>
+                <span>👁 {{ post.view_count || 0 }}</span>
+              </div>
+              <p class="blog-summary" v-if="post.content">{{ post.content.slice(0, 120) }}</p>
+            </div>
+          </div>
+          <div v-else class="home-block-empty">还没有发布短视频</div>
+        </el-tab-pane>
+
         <!-- ---------- 数据 ---------- -->
         <el-tab-pane label="数据" name="stats">
           <div class="ah-metric-cards">
@@ -180,6 +236,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { publicApi } from '@/api/admin';
 import { followApi, blogApi } from '@/api/social';
+import { feedApi, type FeedPost } from '@/api/feed';
 import { useAuthStore } from '@/stores/auth';
 import { ElMessage } from 'element-plus';
 import CommentSection from '@/components/comment/CommentSection.vue';
@@ -203,7 +260,45 @@ const publicHtml = ref('');
 const fullPage = ref(false);
 
 // 内容分栏
-const activeTab = ref<'works' | 'blogs' | 'stats' | 'comments'>('works');
+const activeTab = ref<'works' | 'blogs' | 'feed' | 'micro' | 'video' | 'stats' | 'comments'>('works');
+
+// 动态 / 微文 / 短视频（feed 域，kind=video|micro|note|music）
+type FeedKey = 'all' | 'micro' | 'video';
+const feedLists = ref<Record<FeedKey, FeedPost[]>>({ all: [], micro: [], video: [] });
+const feedCounts = ref<Record<FeedKey, number>>({ all: 0, micro: 0, video: 0 });
+
+function feedKindName(kind: string) {
+  return ({ video: '短视频', micro: '微文', note: '笔记', music: '音乐' } as Record<string, string>)[kind] || '动态';
+}
+function fmtDuration(sec: number) {
+  if (!sec) return '';
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
+async function loadFeeds() {
+  if (!authorId.value) return;
+  // 三个并发：全部 / 微文 / 短视频。任一失败不影响其它区块。
+  await Promise.allSettled([
+    (async () => {
+      const r: any = await feedApi.list({ author_id: authorId.value, page: 1, page_size: 12 });
+      const d = r?.data || {};
+      feedLists.value.all = d.list || [];
+      feedCounts.value.all = d.total || 0;
+    })(),
+    (async () => {
+      const r: any = await feedApi.list({ author_id: authorId.value, kind: 'micro', page: 1, page_size: 12 });
+      const d = r?.data || {};
+      feedLists.value.micro = d.list || [];
+      feedCounts.value.micro = d.total || 0;
+    })(),
+    (async () => {
+      const r: any = await feedApi.list({ author_id: authorId.value, kind: 'video', page: 1, page_size: 12 });
+      const d = r?.data || {};
+      feedLists.value.video = d.list || [];
+      feedCounts.value.video = d.total || 0;
+    })(),
+  ]);
+}
 
 // 关注
 const isFollowing = ref(false);
@@ -277,6 +372,7 @@ async function load() {
     loadFollowStats();
     loadFollowStatus();
     loadBlogs();
+    loadFeeds();
     loadPublicHtml();
   }
 }
