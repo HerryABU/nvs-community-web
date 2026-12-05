@@ -39,6 +39,9 @@ export const useAppStore = defineStore('app', () => {
   });
   // 导航模块布局（超级管理员可配：主导航 / 更多），由 /api/nav-layout 公开返回
   const navModules = ref<any[]>([]);
+  // 站长关闭的功能键（后端 /api/feature-toggles 公开返回），用于隐藏导航入口；
+  // 后端 FeatureGate 才是最终拦截，这里只是体验优化。
+  const disabledFeatures = ref<string[]>([]);
   const unreadCount = ref(0);
   const installed = ref(true);
   const homeData = ref<HomeData | null>(null);
@@ -75,6 +78,7 @@ export const useAppStore = defineStore('app', () => {
       { id: 'fed', path: '/api/federated/sites' },
       { id: 'fedmodes', path: '/api/federation/modes' },
       { id: 'navlayout', path: '/api/nav-layout' },
+      { id: 'features', path: '/api/feature-toggles' },
       { id: 'notif', path: '/api/notifications/unread-count' },
       { id: 'setup', path: '/api/setup/status' },
     ];
@@ -105,6 +109,9 @@ export const useAppStore = defineStore('app', () => {
         }
         if (map.navlayout?.success && Array.isArray(map.navlayout.data?.modules)) {
           navModules.value = map.navlayout.data.modules;
+        }
+        if (map.features?.success && Array.isArray(map.features.data?.disabled)) {
+          disabledFeatures.value = map.features.data.disabled;
         }
         if (map.notif?.success && typeof map.notif.data?.count === 'number') {
           unreadCount.value = map.notif.data.count;
@@ -148,7 +155,7 @@ export const useAppStore = defineStore('app', () => {
   }
 
   return {
-    siteInfo, siteName, categories, homeModule, loginMethods, realnameRequired, federatedSites, federationModes, navModules, unreadCount, installed, homeData,
+    siteInfo, siteName, categories, homeModule, loginMethods, realnameRequired, federatedSites, federationModes, navModules, disabledFeatures, unreadCount, installed, homeData,
     bootstrap, ensureHomeLoaded, refreshUnread,
   };
 });

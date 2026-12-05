@@ -258,6 +258,14 @@ export const adminApi = {
     return api.put('/admin/dependencies/exec', { enabled });
   },
 
+  // 站长功能开关：关闭后用户访问对应页面/接口会被后端 403 打回
+  getFeatureToggles() {
+    return api.get<{ code: number; data: { features: Array<{ key: string; label: string; description: string; paths: string[]; apiPrefixes: string[]; enabled: boolean }> } }>('/admin/feature-toggles');
+  },
+  saveFeatureToggles(enabled: Record<string, boolean>) {
+    return api.put('/admin/feature-toggles', { enabled });
+  },
+
   // 内容处置申诉
   getAppeals(status?: string) {
     return api.get('/admin/appeals', { params: status ? { status } : undefined });

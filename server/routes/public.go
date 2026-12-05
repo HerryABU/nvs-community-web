@@ -61,6 +61,8 @@ func registerPublic(r *gin.Engine) {
 				"message": "上传功能正在维护中，请稍后",
 			}})
 		})
+		// 功能开关（公开只读）：前端据此隐藏已关闭功能入口，后端门禁才是最终真相
+		public.GET("/feature-toggles", adminsite.PublicFeatureToggles)
 		public.POST("/auth/register", security.RateLimit(10, 60), auth.Register) // 安全审计 M2：注册限流防批量灌号
 		// 注册门槛提示与预检（邀请码/设备指纹/账号年龄，gap-audit #14）
 		public.GET("/auth/register-hint", gate.RegisterGateHint)

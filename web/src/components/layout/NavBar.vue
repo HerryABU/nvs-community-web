@@ -338,7 +338,7 @@ const route = useRoute();
 const authStore = useAuthStore();
 const themeStore = useThemeStore();
 const appStore = useAppStore();
-const { categories, siteName, federatedSites, federationModes, navModules, unreadCount } = storeToRefs(appStore);
+const { categories, siteName, federatedSites, federationModes, navModules, disabledFeatures, unreadCount } = storeToRefs(appStore);
 const federatedIndependentEnabled = computed(() => !!federationModes.value.independent_enabled);
 
 // ====== 导航模块布局（超级管理员可配：主导航 / 更多） ======
@@ -348,11 +348,20 @@ const NAV_ICON_MAP: Record<string, any> = {
 function navIcon(name: string) {
   return NAV_ICON_MAP[name] || Menu;
 }
+// 导航模块 → 功能开关键（关闭后入口跟随隐藏；后端门禁才是最终拦截）
+const NAV_FEATURE_MAP: Record<string, string> = {
+  novels: 'novels', category: 'novels', forums: 'forums',
+  groups: 'groups', subculture: 'subculture', blogs: 'blogs', ai: 'ai',
+};
+function moduleEnabled(m: any): boolean {
+  const key = NAV_FEATURE_MAP[m?.key];
+  return !key || !disabledFeatures.value.includes(key);
+}
 const mainModules = computed(() =>
-  (navModules.value || []).filter((m: any) => m.location === 'main' && m.visible !== false),
+  (navModules.value || []).filter((m: any) => m.location === 'main' && m.visible !== false && moduleEnabled(m)),
 );
 const moreModules = computed(() =>
-  (navModules.value || []).filter((m: any) => m.location === 'more' && m.visible !== false),
+  (navModules.value || []).filter((m: any) => m.location === 'more' && m.visible !== false && moduleEnabled(m)),
 );
 function goModule(m: any) {
   if (m.key === 'category') {

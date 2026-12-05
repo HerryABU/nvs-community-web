@@ -2,7 +2,7 @@
   <img src="https://img.shields.io/badge/Go-1.22+-00ADD8?style=flat&logo=go" alt="Go">
   <img src="https://img.shields.io/badge/Vue-3.4-4FC08D?style=flat&logo=vuedotjs" alt="Vue">
   <img src="https://img.shields.io/badge/SQLite-3-003B57?style=flat&logo=sqlite" alt="SQLite">
-  <img src="https://img.shields.io/badge/version-4.15.8-4F46E5?style=flat" alt="Version">
+  <img src="https://img.shields.io/badge/version-5.0.1-4F46E5?style=flat" alt="Version">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-blue?style=flat" alt="Platform">
   <img src="https://img.shields.io/badge/CPU-x86%20%7C%20ARM%20%7C%20MIPS64%20%7C%20RISC--V-orange?style=flat" alt="CPU">
   <img src="https://img.shields.io/badge/license-AGPL%20v3-blue.svg" alt="License">
@@ -56,6 +56,7 @@
 - 🔄 **数据库在线热迁移**
 - 💾 **备份 / 恢复 / 定时备份**
 - 🔀 **站点路径前缀挂载（反向代理）**
+- 🎚️ **站长功能开关**（关闭后用户访问对应页面与接口被 403 打回，管理后台不受影响）
 - ⚡ **静态资源强缓存**
 - 🏷️ **页脚开源署名**
 

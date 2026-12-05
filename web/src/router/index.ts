@@ -310,6 +310,12 @@ const router = createRouter({
       meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
+      path: '/admin/feature-toggles',
+      name: 'admin-feature-toggles',
+      component: () => import('@/views/admin/site/AdminFeatureToggles.vue'),
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
       path: '/admin/categories',
       name: 'admin-categories',
       component: () => import('@/views/admin/content/AdminCategories.vue'),

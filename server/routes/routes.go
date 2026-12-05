@@ -108,6 +108,9 @@ func Register(r *gin.Engine) {
 	// 后端应用的，浏览器带的是 NVS 登录 cookie，后端（如 openlist）既不需要
 	// X-Requested-With 也认不了这个头，全局拦截会把 /opls/* 的写操作全拒掉。
 	// GWh 没有这两层中间件，反代路径跳过即与 GWh 行为一致。
+	// 站长功能开关：关闭的功能对应前端路由/后端接口一律 403（管理端与基础设施路径豁免）。
+	// 必须挂在所有业务路由注册之前，NoRoute 的 SPA 回退也走这条链。
+	r.Use(middleware.FeatureGate())
 	r.Use(skipProxy(middleware.CSRFGuard()))             // 🔒 CSRF 防护：登录态写操作须带 X-Requested-With 头
 	r.Use(skipProxy(middleware.MaintenanceWriteGuard())) // 🔒 热迁移期间禁写（管理员迁移接口除外）
 

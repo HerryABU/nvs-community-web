@@ -36,6 +36,7 @@ export const adminMenuCategories: AdminMenuCategory[] = [
     items: [
       { title: '站点设置', desc: '站点名称、首页主模块、平台指南、备案、robots.txt', path: '/admin/settings', icon: Setting, color: 'var(--gradient-blue)' },
       { title: '外部依赖', desc: 'FFmpeg · 硬件隔离运行时探测 · 可执行程序自托管开关', path: '/admin/dependencies', icon: Tools, color: 'var(--gradient-amber)' },
+      { title: '功能开关', desc: '关闭指定功能后，用户访问对应页面与接口会被拒绝', path: '/admin/feature-toggles', icon: Operation, color: 'var(--gradient-purple)', superOnly: true },
       { title: '导航模块布局', desc: '控制导航栏（前面）与「更多」中的模块；仅超级管理员', path: '/admin/nav-layout', icon: Menu, color: 'var(--gradient-indigo)', superOnly: true },
       { title: '登录方式管理', desc: '邮箱/手机号/微信扫码入口 · 注册验证 · SMTP 通道 · 域名限制', path: '/admin/login-methods', icon: Message, color: 'var(--gradient-indigo)' },
       { title: '自定义主页', desc: '编排首页区块：头图/公告/模块/博客/版块/最新帖/自定义HTML/链接', path: '/admin/home-blocks', icon: Grid, color: 'var(--gradient-teal)' },

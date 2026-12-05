@@ -125,6 +125,9 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.PUT("/dependencies/ffmpeg", adminsite.SetFFmpegPath)
 		adminGrp.POST("/dependencies/isolation/refresh", adminsite.RefreshIsolationProbe)
 		adminGrp.PUT("/dependencies/exec", adminsite.SetExecPolicy)
+		// 站长功能开关（关闭后用户访问对应页面/接口 403）
+		adminGrp.GET("/feature-toggles", adminsite.GetFeatureToggles)
+		adminGrp.PUT("/feature-toggles", adminsite.SaveFeatureToggles)
 		// 日志脱敏配置（176号令合规：生产环境日志敏感信息脱敏）
 		adminGrp.GET("/log-redact", admingov.GetLogRedactConfig)
 		adminGrp.PUT("/log-redact", admingov.UpdateLogRedactConfig)
