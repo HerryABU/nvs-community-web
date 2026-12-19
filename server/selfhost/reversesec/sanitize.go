@@ -26,14 +26,16 @@ func SanitizeResponse(resp *http.Response) {
 	if resp == nil {
 		return
 	}
-	// 101 是协议切换响应：Connection/Upgrade 是完成切换必需的逐跳头，
-	// 且该响应不携带 body、没有走私载体，官方修复也已在 transport 层生效。
-	// 这里必须放行，否则 WebSocket 升级会被降级成 502。
-	if resp.StatusCode == http.StatusSwitchingProtocols {
-		return
-	}
 	h := resp.Header
 	if h == nil {
+		return
+	}
+
+	// 101 协议切换响应：不整体放行（否则逐跳头注入 = Caddy CVE-2026-55458
+	// 同类缺陷），而是剥离全部逐跳头后仅恢复 Upgrade / Connection: Upgrade，
+	// 既保住 WebSocket 升级，又挡住 Alt-Svc / Set-Cookie 等注入。
+	if resp.StatusCode == http.StatusSwitchingProtocols {
+		sanitizeUpgradeResponse(h)
 		return
 	}
 
