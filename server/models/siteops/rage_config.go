@@ -21,12 +21,13 @@ type RageConfig struct {
 
 	// 按需开启的额外传输协议（总开关 Enabled 仍控制 SSE 基线；以下为可选叠加层）。
 	// 全部默认关闭——狂暴模式的核心仍是 SSE，其余协议仅在站长显式开启时拉起独立端口。
-	WsEnabled   bool   `gorm:"default:false" json:"ws_enabled"`   // WebSocket 长连接订阅（复用 Hub.Client）
-	MqttEnabled bool   `gorm:"default:false" json:"mqtt_enabled"` // 内嵌 MQTT Broker（独立端口）
-	MqttBind    string `gorm:"size:64;default:'0.0.0.0'" json:"mqtt_bind"`
+	WsEnabled   bool `gorm:"default:false" json:"ws_enabled"`   // WebSocket 长连接订阅（复用 Hub.Client）
+	MqttEnabled bool `gorm:"default:false" json:"mqtt_enabled"` // 内嵌 MQTT Broker（独立端口）
+	// 🔒 默认绑回环地址：MQTT/gRPC 均无认证，显式 0.0.0.0 才暴露全网（站长自行承担）。
+	MqttBind    string `gorm:"size:64;default:'127.0.0.1'" json:"mqtt_bind"`
 	MqttPort    int    `gorm:"default:1883" json:"mqtt_port"`
 	GrpcEnabled bool   `gorm:"default:false" json:"grpc_enabled"` // 内嵌 gRPC 服务端（HTTP/2 流式）
-	GrpcBind    string `gorm:"size:64;default:'0.0.0.0'" json:"grpc_bind"`
+	GrpcBind    string `gorm:"size:64;default:'127.0.0.1'" json:"grpc_bind"`
 	GrpcPort    int    `gorm:"default:50051" json:"grpc_port"`
 
 	UpdatedAt time.Time `json:"updated_at"`
@@ -39,9 +40,9 @@ const (
 	rageDefaultBatchIntervalSec = 3
 	rageDefaultBatchSize        = 20
 	rageDefaultMaxConns         = 2000
-	rageDefaultMqttBind         = "0.0.0.0"
+	rageDefaultMqttBind         = "127.0.0.1"
 	rageDefaultMqttPort         = 1883
-	rageDefaultGrpcBind         = "0.0.0.0"
+	rageDefaultGrpcBind         = "127.0.0.1"
 	rageDefaultGrpcPort         = 50051
 )
 

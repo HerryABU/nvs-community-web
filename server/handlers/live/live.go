@@ -281,7 +281,7 @@ func UpdateRageConfigAdmin(c *gin.Context) {
 			return
 		}
 		if req.MqttBind == "" {
-			req.MqttBind = "0.0.0.0"
+			req.MqttBind = "127.0.0.1" // 🔒 无认证 Broker 默认只监听本地，暴露全网须显式指定
 		}
 	}
 	if req.GrpcEnabled {
@@ -290,7 +290,7 @@ func UpdateRageConfigAdmin(c *gin.Context) {
 			return
 		}
 		if req.GrpcBind == "" {
-			req.GrpcBind = "0.0.0.0"
+			req.GrpcBind = "127.0.0.1" // 🔒 无认证 gRPC 默认只监听本地，暴露全网须显式指定
 		}
 	}
 

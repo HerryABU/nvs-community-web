@@ -54,6 +54,7 @@
           </el-form-item>
           <el-form-item label="MQTT 监听地址">
             <el-input v-model="form.mqtt_bind" :disabled="saving || !form.mqtt_enabled" style="max-width: 220px" />
+            <span class="form-tip">默认 127.0.0.1（仅本机）。Broker 无认证，填 0.0.0.0 将暴露全网，请自行做好网络隔离。</span>
           </el-form-item>
           <el-form-item label="MQTT 端口">
             <el-input-number v-model="form.mqtt_port" :min="1" :max="65535" :disabled="saving || !form.mqtt_enabled" />
@@ -65,6 +66,7 @@
           </el-form-item>
           <el-form-item label="gRPC 监听地址">
             <el-input v-model="form.grpc_bind" :disabled="saving || !form.grpc_enabled" style="max-width: 220px" />
+            <span class="form-tip">默认 127.0.0.1（仅本机）。服务端无认证，填 0.0.0.0 将暴露全网，请自行做好网络隔离。</span>
           </el-form-item>
           <el-form-item label="gRPC 端口">
             <el-input-number v-model="form.grpc_port" :min="1" :max="65535" :disabled="saving || !form.grpc_enabled" />
@@ -97,10 +99,10 @@ const form = reactive<RageConfig>({
   max_conns: 2000,
   ws_enabled: false,
   mqtt_enabled: false,
-  mqtt_bind: '0.0.0.0',
+  mqtt_bind: '127.0.0.1',
   mqtt_port: 1883,
   grpc_enabled: false,
-  grpc_bind: '0.0.0.0',
+  grpc_bind: '127.0.0.1',
   grpc_port: 50051,
 });
 
@@ -116,10 +118,10 @@ async function reload() {
         max_conns: r.data.data.max_conns ?? 2000,
         ws_enabled: !!r.data.data.ws_enabled,
         mqtt_enabled: !!r.data.data.mqtt_enabled,
-        mqtt_bind: r.data.data.mqtt_bind || '0.0.0.0',
+        mqtt_bind: r.data.data.mqtt_bind || '127.0.0.1',
         mqtt_port: r.data.data.mqtt_port || 1883,
         grpc_enabled: !!r.data.data.grpc_enabled,
-        grpc_bind: r.data.data.grpc_bind || '0.0.0.0',
+        grpc_bind: r.data.data.grpc_bind || '127.0.0.1',
         grpc_port: r.data.data.grpc_port || 50051,
       });
     }

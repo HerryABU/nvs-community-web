@@ -15,10 +15,10 @@ export interface RageConfig {
   max_conns: number;           // 全局连接数上限（100-10000）
   ws_enabled: boolean;         // WebSocket 传输层（浏览器友好，复用 Hub.Client）
   mqtt_enabled: boolean;       // 内嵌 MQTT Broker（独立端口，默认 1883）
-  mqtt_bind: string;           // MQTT 监听地址（默认 0.0.0.0）
+  mqtt_bind: string;           // MQTT 监听地址（默认 127.0.0.1，无认证须显式改 0.0.0.0 才暴露全网）
   mqtt_port: number;           // MQTT 端口（默认 1883）
   grpc_enabled: boolean;       // 内嵌 gRPC 服务端（HTTP/2 流式，默认 50051）
-  grpc_bind: string;           // gRPC 监听地址（默认 0.0.0.0）
+  grpc_bind: string;           // gRPC 监听地址（默认 127.0.0.1，无认证须显式改 0.0.0.0 才暴露全网）
   grpc_port: number;           // gRPC 端口（默认 50051）
 }
 
