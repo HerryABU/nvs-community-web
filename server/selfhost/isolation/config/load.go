@@ -123,9 +123,18 @@ func (w *Watcher) check(onChange func(*Table, error)) {
 		w.mu.Unlock()
 		return
 	}
-	w.lastHash = hash
 	w.mu.Unlock()
 
+	// 先解析成功再提交 lastHash。编辑器/WriteFile 常是「先截断再写入」，
+	// 轮询可能撞上内容为空或半截的窗口：yaml 解析空文档不报错、Build 返回空服务表，
+	// 若此时就提交 hash 并回调，既会把空表发给下游，又会让真正写完的内容因
+	// hash 相同而永不再回调。解析失败/空表一律不提交 hash，留到下一轮重试。
 	tbl, perr := parse(w.path, data)
-	onChange(tbl, perr)
+	if perr != nil || tbl == nil || len(tbl.Services) == 0 {
+		return
+	}
+	w.mu.Lock()
+	w.lastHash = hash
+	w.mu.Unlock()
+	onChange(tbl, nil)
 }
