@@ -61,6 +61,9 @@ func SanitizeResponse(resp *http.Response) {
 	} else {
 		h.Set("Content-Length", cls[0])
 	}
+
+	// 截断海量 trailer：把 CVE-2026-97047 的 O(N²) 规模钉死在常数级。
+	clampTrailers(resp)
 }
 
 func isDecimal(s string) bool {
