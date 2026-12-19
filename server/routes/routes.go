@@ -111,6 +111,7 @@ func Register(r *gin.Engine) {
 	// 站长功能开关：关闭的功能对应前端路由/后端接口一律 403（管理端与基础设施路径豁免）。
 	// 必须挂在所有业务路由注册之前，NoRoute 的 SPA 回退也走这条链。
 	r.Use(middleware.FeatureGate())
+	r.Use(middleware.BSONGuard())                        // 🔒 CVE-2026-150704：拒绝 application/bson（Gin ≤1.12.0 校验绕过）
 	r.Use(skipProxy(middleware.CSRFGuard()))             // 🔒 CSRF 防护：登录态写操作须带 X-Requested-With 头
 	r.Use(skipProxy(middleware.MaintenanceWriteGuard())) // 🔒 热迁移期间禁写（管理员迁移接口除外）
 
