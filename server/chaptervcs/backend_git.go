@@ -83,7 +83,8 @@ func emptyInit(repo *git.Repository, dir string) error {
 		return err
 	}
 	_, err = wt.Commit("init", &git.CommitOptions{
-		Author: &object.Signature{Name: "nvs", Email: "nvs@local", When: time.Now()},
+		AllowEmptyCommits: true, // go-git ≥5.13 默认拒绝空提交；初始化需保留空提交语义
+		Author:            &object.Signature{Name: "nvs", Email: "nvs@local", When: time.Now()},
 	})
 	return err
 }
@@ -247,7 +248,9 @@ func (g gitBackend) Commit(in CommitInput) (*ChapterVersion, *Conflict, error) {
 		msg = "更新章节"
 	}
 	hash, err := wt.Commit(msg, &git.CommitOptions{
-		Author: &object.Signature{Name: userDisplay(in.AuthorID), Email: fmt.Sprintf("%d@nvs.local", in.AuthorID), When: time.Now()},
+		// go-git ≥5.13 默认拒绝空提交；开分支首版本/回滚到相同内容等场景内容未变，需保留空提交语义
+		AllowEmptyCommits: true,
+		Author:            &object.Signature{Name: userDisplay(in.AuthorID), Email: fmt.Sprintf("%d@nvs.local", in.AuthorID), When: time.Now()},
 	})
 	if err != nil {
 		return nil, nil, err
