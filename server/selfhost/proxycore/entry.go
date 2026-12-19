@@ -150,6 +150,9 @@ func (m *Manager) buildEntry(r Route) (*Entry, error) {
 		},
 		Transport: transport,
 		ModifyResponse: func(resp *http.Response) error {
+			// CVE-2026-78660 / 97047 加固：先清掉上游畸形 framing 头与过量 trailer，
+			// 再做业务改写（改写逻辑随后会重设正确的 Content-Length）。
+			reversesec.SanitizeResponse(resp)
 			// 帽子模式下先把 Set-Cookie 摘出来：rw.Modify 的 tightenSetCookies 会
 			// 生成「旧副本清理」的过期 cookie，若之后再加帽会把清理项也加帽，
 			// 变成 4 条（2 有效 + 2 过期）。交给 cookie.RewriteSetCookies 统一处理。
@@ -186,7 +189,12 @@ func (m *Manager) buildEntry(r Route) (*Entry, error) {
 			req.URL.Path = target.JoinPath(p.Root, req.URL.Path)
 			// 不设置 Accept-Encoding：保留原始值，让后端按需 gzip/br，网关零解压透传
 		},
-		Transport:     transport,
+		Transport: transport,
+		// 协议层加固与「零业务重写」不冲突：只清畸形头/过量 trailer，不碰 body。
+		ModifyResponse: func(resp *http.Response) error {
+			reversesec.SanitizeResponse(resp)
+			return nil
+		},
 		FlushInterval: -1,
 		BufferPool:    poolBuffer{},
 		ErrorHandler:  m.errorHandler,
