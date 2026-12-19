@@ -6,6 +6,7 @@ import (
 
 	"nvs-server/selfhost/isolation/config"
 	"nvs-server/selfhost/isolation/forward"
+	"nvs-server/selfhost/reversesec"
 	"nvs-server/selfhost/rewrite"
 )
 
@@ -23,6 +24,10 @@ func (rt *runtime) rewrite(pr *httputil.ProxyRequest) {
 	}
 	cfg := st.cfg
 	out := pr.Out
+
+	// CVE-2026-39825 加固：Rewrite 模式下 query 走私危害最大——
+	// 超限参数对本函数不可见却会被转发。解析后重编码，两者始终一致。
+	out.URL.RawQuery = reversesec.CleanQuery(out.URL.RawQuery)
 
 	// 1) 路径：按模式剥离/保留前缀，再拼上后端根路径
 	out.URL.Path = joinRoot(cfg.Root, forward.Path(cfg.Mode, cfg.Prefix, st.rest))
