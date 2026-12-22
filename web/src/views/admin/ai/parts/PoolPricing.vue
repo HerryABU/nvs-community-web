@@ -1,6 +1,6 @@
 <template>
     <!-- ============ 聚合分类定价 ============ -->
-    <div v-show="at('policy', 'pricing')" class="admin-panel" style="margin-top:16px">
+    <div class="admin-panel" style="margin-top:16px">
       <SectionHeader title="聚合分类定价" subtitle="按 chat / image / video 三类设默认单价；导入模型未显式给价时自动套用" :icon="'💰'" gradient="amber" />
       <div class="price-grid">
         <div v-for="p in categoryPrices" :key="p.kind" class="price-card">

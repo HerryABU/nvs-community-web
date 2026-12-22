@@ -168,6 +168,7 @@ import { kindLabel, kindTag, kindHint, apiKindHint, fmtTok, fmtMoney } from './p
 const emit = defineEmits<{ changed: [] }>();
 const dialogVisible = ref(false);
 const saving = ref(false);
+const realCurrencies = ['CNY', 'USD', 'EUR', 'JPY', 'HKD'];
 const editing = ref<AdminAiModel | null>(null);
 
 function blankForm() {
