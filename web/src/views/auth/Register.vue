@@ -20,6 +20,18 @@
         <el-form-item label="邮箱" prop="email">
           <el-input v-model="form.email" placeholder="请输入邮箱" prefix-icon="Message" />
         </el-form-item>
+        <!-- 注册门槛：站长开启邀请码后显示，提交前由 /auth/register-check 预检 -->
+        <el-form-item v-if="gateHint.require_invite" label="邀请码" prop="invite">
+          <el-input v-model="form.invite" placeholder="请输入邀请码" />
+          <p class="hint-tip">本站当前需要邀请码注册。没有邀请码请先向站长或已有用户索取。</p>
+        </el-form-item>
+        <el-alert
+          v-if="gateHint.enabled && (gateHint.post_min_hours || gateHint.comment_min_hours || gateHint.disposable_block)"
+          type="info"
+          :closable="false"
+          class="gate-tip"
+          title="本站已开启新号保护：新注册账号在规定时间内不能发帖/评论，临时邮箱域名将被拒绝。"
+        />
         <!-- 邮箱验证码（仅当站长开启时显示） -->
         <el-form-item v-if="emailVerifyRequired" label="验证码" prop="verifyCode">
           <div class="verify-row">
@@ -90,6 +102,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { authApi } from '@/api/auth';
 import { publicApi } from '@/api/admin';
+import { gateApi } from '@/api/admin/gate';
 import { ElMessage } from 'element-plus';
 import SlideCaptcha from '@/components/auth/SlideCaptcha.vue';
 
@@ -110,6 +123,19 @@ const captchaRequired = ref(false);
 const captchaVerified = ref(false);
 const captchaToken = ref(''); // 滑块通过后服务端签发的 pass token
 const guidelinesHtml = ref('');
+
+// 注册门槛提示（后端 gate 配置）：require_invite 时展示邀请码输入框；
+// 提交前必须过 /auth/register-check 预检，否则邀请码门槛不会生效。
+const gateHint = ref<{ enabled: boolean; require_invite: boolean; post_min_hours: number; comment_min_hours: number; disposable_block: boolean }>({
+  enabled: false, require_invite: false, post_min_hours: 0, comment_min_hours: 0, disposable_block: false,
+});
+
+async function loadGateHint() {
+  try {
+    const r = await gateApi.registerHint();
+    if (r.data.code === 0) Object.assign(gateHint.value, r.data.data || {});
+  } catch { /* 门槛提示非必需，默认全关 */ }
+}
 
 // 内置默认平台指南（站长未配置时展示）
 const defaultGuidelines = `<h3>欢迎加入星海文学</h3>
@@ -140,6 +166,7 @@ const form = reactive({
   password: '',
   confirmPassword: '',
   verifyCode: '',
+  invite: '',
   agreeToGuidelines: false,
 });
 
@@ -202,6 +229,7 @@ function onCaptchaVerified(token: string) {
 
 onMounted(() => {
   loadSiteConfig();
+  loadGateHint();
 });
 
 async function sendCode() {
@@ -255,6 +283,21 @@ async function handleRegister() {
   if (captchaRequired.value && !captchaVerified.value) {
     ElMessage.warning('请先完成滑块验证');
     return;
+  }
+
+  // 注册门槛预检：邀请码 / 设备指纹 / 临时邮箱 / 同机小号。
+  // 后端注册 handler 本身不消费邀请码，必须在提交前走这一步，门槛才真正生效。
+  if (gateHint.value.enabled) {
+    try {
+      const pre = await gateApi.registerCheck({ email: form.email, invite: form.invite });
+      if (pre.data.code !== 0) {
+        ElMessage.error(pre.data.message || '未通过注册门槛检查');
+        return;
+      }
+    } catch (e: any) {
+      ElMessage.error(e?.response?.data?.message || '注册门槛检查失败，请稍后重试');
+      return;
+    }
   }
 
   submitting.value = true;
@@ -364,6 +407,7 @@ function agreeGuidelines() {
   font-size: 0.78rem;
   color: #e6a23c;
 }
+.gate-tip { margin-bottom: 14px; }
 
 /* ====== 移动端注册页适配 ====== */
 @media (max-width: 640px) {
