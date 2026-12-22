@@ -4,13 +4,14 @@ package poll
 // 权限：只有载体作者（或管理员）能创建与终止投票。
 
 import (
+	"errors"
 	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"nvs-server/handlers/admincommon"
 	"nvs-server/middleware"
 	"nvs-server/models"
+	social "nvs-server/models/social"
 	"nvs-server/utils/infra"
 
 	"gorm.io/gorm"
@@ -46,7 +47,7 @@ func Create(c *gin.Context) {
 		infra.BadRequest(c, "选项须为 2-20 个")
 		return
 	}
-	if !isOwner(req.TargetKind, req.TargetID, userID) && !admincommon.EnsureAdmin(c) {
+	if !isOwner(req.TargetKind, req.TargetID, userID) && !social.IsElevated(middleware.UserRole(c)) {
 		infra.Forbidden(c, "只有作者可以发起投票")
 		return
 	}
@@ -132,19 +133,59 @@ func Vote(c *gin.Context) {
 		infra.BadRequest(c, "选项非法")
 		return
 	}
-	// 覆盖旧投票：删旧记录、扣旧计数、加新计数
-	var old []models.PollVote
-	models.DB.Where("poll_id = ? AND user_id = ?", id, userID).Find(&old)
-	tx := models.DB.Begin()
-	for _, v := range old {
-		tx.Model(&models.PollOption{}).Where("id = ?", v.OptionID).UpdateColumn("votes", gorm.Expr("votes - 1"))
-	}
-	tx.Where("poll_id = ? AND user_id = ?", id, userID).Delete(&models.PollVote{})
+	// 去重：同一选项重复提交只能算一票（`[1,1]` 曾被计成两票）
+	seen := make(map[uint]bool, len(req.OptionIDs))
+	optionIDs := make([]uint, 0, len(req.OptionIDs))
 	for _, oid := range req.OptionIDs {
-		tx.Create(&models.PollVote{PollID: uint(id), OptionID: oid, UserID: userID})
-		tx.Model(&models.PollOption{}).Where("id = ?", oid).UpdateColumn("votes", gorm.Expr("votes + 1"))
+		if oid == 0 || seen[oid] {
+			continue
+		}
+		seen[oid] = true
+		optionIDs = append(optionIDs, oid)
 	}
-	tx.Commit()
+	if len(optionIDs) == 0 {
+		infra.BadRequest(c, "请选择选项")
+		return
+	}
+
+	// 覆盖旧投票：删旧记录、扣旧计数、加新计数，全部在同一事务。
+	// 任一步失败都回滚，避免「票删了但新票没写入」或计数漂移。
+	err := models.DB.Transaction(func(tx *gorm.DB) error {
+		var current models.Poll
+		if e := tx.First(&current, id).Error; e != nil {
+			return errors.New("投票不存在")
+		}
+		if current.Status != models.PollStatusOpen {
+			return errors.New("投票已终止")
+		}
+		var old []models.PollVote
+		if e := tx.Where("poll_id = ? AND user_id = ?", id, userID).Find(&old).Error; e != nil {
+			return e
+		}
+		for _, v := range old {
+			if e := tx.Model(&models.PollOption{}).Where("id = ?", v.OptionID).
+				UpdateColumn("votes", gorm.Expr("CASE WHEN votes > 0 THEN votes - 1 ELSE 0 END")).Error; e != nil {
+				return e
+			}
+		}
+		if e := tx.Where("poll_id = ? AND user_id = ?", id, userID).Delete(&models.PollVote{}).Error; e != nil {
+			return e
+		}
+		for _, oid := range optionIDs {
+			if e := tx.Create(&models.PollVote{PollID: uint(id), OptionID: oid, UserID: userID}).Error; e != nil {
+				return e
+			}
+			if e := tx.Model(&models.PollOption{}).Where("id = ?", oid).
+				UpdateColumn("votes", gorm.Expr("votes + 1")).Error; e != nil {
+				return e
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		infra.BadRequest(c, err.Error())
+		return
+	}
 	infra.Success(c, gin.H{"message": "投票成功"})
 }
 
@@ -161,7 +202,7 @@ func Close(c *gin.Context) {
 		infra.NotFound(c, "投票不存在")
 		return
 	}
-	if p.AuthorID != userID && !admincommon.EnsureAdmin(c) {
+	if p.AuthorID != userID && !social.IsElevated(middleware.UserRole(c)) {
 		infra.Forbidden(c, "只有作者可以终止投票")
 		return
 	}
