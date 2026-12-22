@@ -99,7 +99,10 @@ func UpdateUser(c *gin.Context) {
 		Nickname *string `json:"nickname"`
 		Email    *string `json:"email"`
 	}
-	c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		infra.BadRequest(c, "请求有误，请检查后重试")
+		return
+	}
 
 	// 禁止通过通用编辑修改自己的角色（身份）——防止站长自我降级或自我提权。
 	// 仅拦截 role 字段；昵称、邮箱等资料仍可正常修改。
@@ -175,7 +178,10 @@ func MuteUser(c *gin.Context) {
 		DurationHours int    `json:"duration_hours"` // 0=永久
 		Reason        string `json:"reason"`
 	}
-	c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		infra.BadRequest(c, "请求有误，请检查后重试")
+		return
+	}
 
 	var until *time.Time
 	if req.DurationHours > 0 {

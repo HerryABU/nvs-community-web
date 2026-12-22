@@ -260,7 +260,10 @@ func UpdateFederatedSite(c *gin.Context) {
 		return
 	}
 	var req struct{ Name, URL, APIURL, Description, Status *string }
-	c.ShouldBindJSON(&req)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		infra.BadRequest(c, "请求有误，请检查后重试")
+		return
+	}
 	policy := bluemonday.StrictPolicy()
 	updates := map[string]interface{}{}
 	if req.Name != nil {
