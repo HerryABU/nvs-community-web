@@ -2,6 +2,7 @@ package forum
 
 import (
 	"nvs-server/contentguard"
+	"nvs-server/handlers/admincommon"
 	"nvs-server/handlers/badword"
 	"nvs-server/handlers/blacklist"
 	"nvs-server/handlers/contentrisk"
@@ -391,6 +392,24 @@ func GetNovelForum(c *gin.Context) {
 	})
 }
 
+// canPinThread 置顶权限：帖子作者本人 / 论坛创建者 / 管理员。
+// 不使用 admincommon.EnsureAdmin —— 它非管理员时会直接写 403 并 Abort，
+// 而这里管理员只是其中一条分支，提前 Abort 会误伤另外两种身份。
+func canPinThread(c *gin.Context, thread *models.Thread) bool {
+	userID := hctx.CurrentUserID(c)
+	if userID == 0 || thread == nil {
+		return false
+	}
+	if thread.UserID == userID {
+		return true
+	}
+	if forum, err := models.GetForumByID(thread.ForumID); err == nil && forum.CreatorID != 0 && forum.CreatorID == userID {
+		return true
+	}
+	u, err := models.GetUserByID(userID)
+	return err == nil && u != nil && admincommon.IsElevated(u.Role)
+}
+
 // POST /api/threads/:id/pin — 置顶帖子
 func PinThread(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
@@ -399,8 +418,14 @@ func PinThread(c *gin.Context) {
 		infra.NotFound(c, "帖子不存在")
 		return
 	}
-	thread.IsPinned = true
-	models.DB.Save(thread)
+	if !canPinThread(c, thread) {
+		infra.Forbidden(c, "无权置顶此帖子")
+		return
+	}
+	if err := models.DB.Model(&models.Thread{}).Where("id = ?", id).Update("is_pinned", true).Error; err != nil {
+		infra.InternalError(c, "操作失败")
+		return
+	}
 	infra.Success(c, gin.H{"message": "置顶成功"})
 }
 
@@ -412,7 +437,13 @@ func UnpinThread(c *gin.Context) {
 		infra.NotFound(c, "帖子不存在")
 		return
 	}
-	thread.IsPinned = false
-	models.DB.Save(thread)
+	if !canPinThread(c, thread) {
+		infra.Forbidden(c, "无权操作此帖子")
+		return
+	}
+	if err := models.DB.Model(&models.Thread{}).Where("id = ?", id).Update("is_pinned", false).Error; err != nil {
+		infra.InternalError(c, "操作失败")
+		return
+	}
 	infra.Success(c, gin.H{"message": "已取消置顶"})
 }

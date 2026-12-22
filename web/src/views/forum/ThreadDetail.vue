@@ -29,6 +29,16 @@
             v-if="canDeleteThread"
             size="small"
             text
+            type="warning"
+            :loading="pinning"
+            @click="togglePin"
+          >
+            {{ thread.is_pinned ? '取消置顶' : '置顶帖子' }}
+          </el-button>
+          <el-button
+            v-if="canDeleteThread"
+            size="small"
+            text
             type="danger"
             @click="deleteThread"
           >
@@ -154,6 +164,24 @@ const canDeleteThread = computed(() => {
   if (authStore.isAdminElevated) return true;
   return thread.value.user_id === authStore.user?.id || isModerator.value;
 });
+
+const pinning = ref(false);
+
+async function togglePin() {
+  if (!thread.value) return;
+  pinning.value = true;
+  try {
+    const wasPinned = !!thread.value.is_pinned;
+    if (wasPinned) await forumApi.unpinThread(thread.value.id);
+    else await forumApi.pinThread(thread.value.id);
+    ElMessage.success(wasPinned ? '已取消置顶' : '已置顶');
+    await load();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '操作失败');
+  } finally {
+    pinning.value = false;
+  }
+}
 
 async function deleteThread() {
   try {
