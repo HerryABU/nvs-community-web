@@ -84,6 +84,9 @@
             <el-button @click="toggleShelf" :loading="shelfLoading">
               {{ onShelf ? '已加入书架' : '加入书架' }}
             </el-button>
+            <el-button :type="novelLiked ? 'danger' : 'default'" :plain="!novelLiked" :loading="likingNovel" @click="toggleNovelLike">
+              {{ novelLiked ? '已点赞' : '点赞' }}{{ likeCount > 0 ? ' ' + likeCount : '' }}
+            </el-button>
             <ReportButton
               v-if="authStore.isLoggedIn && authStore.user?.id !== novel.author_id"
               target-type="novel"
@@ -184,6 +187,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { ElMessage } from 'element-plus';
 import { novelApi, chapterApi, forumApi, type Novel, type Chapter } from '@/api/novel';
 import { bookshelfApi } from '@/api/novel/bookshelf';
 import CommentSection from '@/components/comment/CommentSection.vue';
@@ -200,6 +204,30 @@ const authStore = useAuthStore();
 
 const loading = ref(false);
 const novel = ref<Novel | null>(null);
+const likeCount = ref(0);
+const novelLiked = ref(false);
+const likingNovel = ref(false);
+
+async function loadLikes(id: number) {
+  try {
+    const r = await novelApi.getNovelLikes(id);
+    likeCount.value = r.data?.data?.count || 0;
+    novelLiked.value = !!r.data?.data?.liked;
+  } catch { /* 点赞数非必需，加载失败不影响正文 */ }
+}
+
+async function toggleNovelLike() {
+  if (!authStore.isLoggedIn) { ElMessage.warning('请先登录'); return; }
+  if (!novel.value) return;
+  likingNovel.value = true;
+  try {
+    const r = await novelApi.toggleNovelLike(novel.value.id);
+    novelLiked.value = !!r.data?.data?.liked;
+    likeCount.value = r.data?.data?.count ?? likeCount.value;
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '操作失败');
+  } finally { likingNovel.value = false; }
+}
 const chapters = ref<Chapter[]>([]);
 const onShelf = ref(false);
 const shelfLoading = ref(false);
@@ -345,6 +373,7 @@ onMounted(async () => {
     novel.value = novelRes.data.data;
     chapters.value = chaptersRes.data.data || [];
     loadLastRead(id);
+    loadLikes(id);
     // #76 衍生同人（粉丝/作者可见，匿名不展示）
     if (authStore.isLoggedIn) {
       try {
