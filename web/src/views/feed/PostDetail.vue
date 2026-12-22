@@ -98,6 +98,9 @@
               <b>{{ c.author_name || '用户' + c.user_id }}</b>
               <p>{{ c.content }}</p>
               <small>{{ formatWhen(c.created_at) }}</small>
+              <button type="button" class="vd-cm-like" :disabled="likingComment === c.id" @click="toggleCommentLike(c)">
+                {{ c.like_count > 0 ? '👍 ' + c.like_count : '👍 赞' }}
+              </button>
             </div>
           </div>
           <el-empty v-if="comments.length === 0" description="还没有评论，来抢沙发" :image-size="60" />
@@ -281,6 +284,23 @@ async function onShare() {
   }
 }
 
+const likingComment = ref(0);
+
+async function toggleCommentLike(c: FeedComment) {
+  if (!auth.isLoggedIn) { ElMessage.warning('请先登录'); return; }
+  likingComment.value = c.id;
+  try {
+    const r = await feedApi.likeComment(c.id);
+    // 后端返回 { liked }，点赞计数由服务端维护，本地按方向增减一次
+    const liked = !!r.data?.data?.liked;
+    c.like_count = Math.max(0, Number(c.like_count || 0) + (liked ? 1 : -1));
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '操作失败');
+  } finally {
+    likingComment.value = 0;
+  }
+}
+
 async function submitComment() {
   if (!post.value || !commentInput.value.trim()) return;
   if (!myId.value) return ElMessage.warning('请先登录');
@@ -343,6 +363,13 @@ watch(
 .vd-comment b { color: var(--primary-color, #5b6ef5); font-size: 0.84rem; }
 .vd-comment p { margin: 3px 0; line-height: 1.65; }
 .vd-comment small { color: var(--text-muted, #9ca3af); font-size: 0.74rem; }
+.vd-cm-like {
+  margin-top: 4px; padding: 2px 8px; border: 1px solid var(--border-color);
+  border-radius: 12px; background: transparent; color: var(--text-muted, #9ca3af);
+  font-size: 0.74rem; cursor: pointer; transition: color .15s, border-color .15s;
+}
+.vd-cm-like:hover:not(:disabled) { color: var(--primary-color, #5b6ef5); border-color: var(--primary-color, #5b6ef5); }
+.vd-cm-like:disabled { opacity: .5; cursor: default; }
 
 .vd-rail h3 { font-size: 0.98rem; margin: 2px 0 12px; }
 .vd-rail-item { display: flex; gap: 10px; margin-bottom: 12px; cursor: pointer; }
