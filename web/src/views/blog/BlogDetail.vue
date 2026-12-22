@@ -67,6 +67,17 @@
                 <el-icon style="margin-right:4px"><CaretTop v-if="!liked" /><Check v-else /></el-icon>
                 点赞 {{ likeCount > 0 ? likeCount : '' }}
               </el-button>
+              <el-button
+                :type="favorited ? 'warning' : 'default'"
+                :plain="!favorited"
+                round
+                size="small"
+                :loading="favoriting"
+                @click="toggleFavorite"
+              >
+                <el-icon style="margin-right:4px"><Star /></el-icon>
+                {{ favorited ? '已收藏' : '收藏' }} {{ favoriteCount > 0 ? favoriteCount : '' }}
+              </el-button>
             </div>
           </div>
 
@@ -189,7 +200,7 @@ import ReportButton from '@/components/comment/ReportButton.vue';
 import { useAuthStore } from '@/stores/auth';
 import { resolveUserKey } from '@/utils/userKey';
 import { ElMessage } from 'element-plus';
-import { CaretTop, Check, Fold, Expand } from '@element-plus/icons-vue';
+import { CaretTop, Check, Fold, Expand, Star } from '@element-plus/icons-vue';
 import ReadPermissionGate from '@/components/readperm/ReadPermissionGate.vue';
 import { parseReadPermDeny } from '@/api/readperm';
 import PollCard from '@/components/poll/PollCard.vue';
@@ -243,10 +254,13 @@ const commentTotal = ref(0);
 // 目录面板展开状态：折叠后正文全屏阅读
 const tocPanelOpen = ref(true);
 
-// ===== 点赞 =====
+// ===== 点赞 / 收藏 =====
 const liked = ref(false);
 const likeCount = ref(0);
 const liking = ref(false);
+const favorited = ref(false);
+const favoriteCount = ref(0);
+const favoriting = ref(false);
 
 // ===== 自定义阅读模版（与 Reader.vue 同一套机制：header 正文上方 / footer 正文下方）=====
 const headerFrames = ref<any[]>([]);
@@ -312,6 +326,32 @@ async function toggleLike() {
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '操作失败');
   } finally { liking.value = false; }
+}
+
+async function loadFavorites() {
+  if (!blog.value) return;
+  try {
+    const res = await blogApi.getFavorites(blog.value.id);
+    if (res.data.code === 0) {
+      favoriteCount.value = res.data.data.count;
+      favorited.value = res.data.data.favorited;
+    }
+  } catch { /* ignore */ }
+}
+
+async function toggleFavorite() {
+  if (!authStore.isLoggedIn) { ElMessage.warning('请先登录'); return; }
+  if (!blog.value) return;
+  favoriting.value = true;
+  try {
+    const res = await blogApi.toggleFavorite(blog.value.id);
+    if (res.data.code === 0) {
+      favorited.value = res.data.data.favorited;
+      favoriteCount.value = res.data.data.count;
+    }
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '操作失败');
+  } finally { favoriting.value = false; }
 }
 
 // ===== 可折叠目录（#/##/###…）=====
@@ -417,6 +457,7 @@ onMounted(async () => {
         }
       });
       loadLikes();
+      loadFavorites();
       loadFrames();
       loadPolls();
     }
