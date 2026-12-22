@@ -304,7 +304,8 @@ func GenerateCardKeys(adminID uint, count, value int, expiresAt *time.Time, note
 	return codes, nil
 }
 
-// RedeemCardKey 兑换卡密：原子占用 + 入账。返回兑换后余额。
+// RedeemCardKey 兑换卡密：原子占用 + 入账在同一事务内完成。返回兑换后余额。
+// 与 VIP 卡密（vipcard.Redeem）保持一致——绝不能出现「卡密已标记使用、代币却没到账」。
 func RedeemCardKey(userID uint, code string) (int64, error) {
 	if userID == 0 {
 		return 0, fmt.Errorf("请先登录")
@@ -314,33 +315,41 @@ func RedeemCardKey(userID uint, code string) (int64, error) {
 		return 0, fmt.Errorf("请输入卡密")
 	}
 	hash := hashCardCode(code)
-	var ck CardKey
-	if err := models.DB.Where("code_hash = ?", hash).First(&ck).Error; err != nil {
-		return 0, fmt.Errorf("卡密无效")
-	}
-	if ck.Status == CardKeyUsed {
-		return 0, fmt.Errorf("卡密已被使用")
-	}
-	if ck.Status == CardKeyVoid {
-		return 0, fmt.Errorf("卡密已作废")
-	}
-	if ck.ExpiresAt != nil && ck.ExpiresAt.Before(time.Now()) {
-		return 0, fmt.Errorf("卡密已过期")
-	}
-	// 原子占用：仅当仍为 unused 时更新，防并发重兑
-	res := models.DB.Model(&CardKey{}).Where("id = ? AND status = ?", ck.ID, CardKeyUnused).
-		Updates(map[string]interface{}{"status": CardKeyUsed, "used_by": userID, "used_at": time.Now()})
-	if res.Error != nil {
-		return 0, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return 0, fmt.Errorf("卡密已被使用或已作废")
-	}
-	nb, err := AppendTokenLedger(userID, TokenTypeRechargeCard, ck.Value, "card", ck.ID, "卡密兑换", "")
+	var balance int64
+	err := models.DB.Transaction(func(tx *gorm.DB) error {
+		var ck CardKey
+		if err := tx.Where("code_hash = ?", hash).First(&ck).Error; err != nil {
+			return fmt.Errorf("卡密无效")
+		}
+		if ck.Status == CardKeyUsed {
+			return fmt.Errorf("卡密已被使用")
+		}
+		if ck.Status == CardKeyVoid {
+			return fmt.Errorf("卡密已作废")
+		}
+		if ck.ExpiresAt != nil && ck.ExpiresAt.Before(time.Now()) {
+			return fmt.Errorf("卡密已过期")
+		}
+		// 原子占用：仅当仍为 unused 时更新，防并发重兑
+		res := tx.Model(&CardKey{}).Where("id = ? AND status = ?", ck.ID, CardKeyUnused).
+			Updates(map[string]interface{}{"status": CardKeyUsed, "used_by": userID, "used_at": time.Now()})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return fmt.Errorf("卡密已被使用或已作废")
+		}
+		nb, err := appendTokenLedgerTx(tx, userID, TokenTypeRechargeCard, ck.Value, "card", ck.ID, "卡密兑换", "")
+		if err != nil {
+			return err
+		}
+		balance = nb
+		return nil
+	})
 	if err != nil {
 		return 0, err
 	}
-	return nb, nil
+	return balance, nil
 }
 
 // ListCardKeys 管理端卡密列表（可按状态/批次筛选），附使用者用户名
