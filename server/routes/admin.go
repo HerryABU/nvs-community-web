@@ -359,6 +359,7 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.GET("/ai/models/:id/channel", aiadmin.AdminAiModelChannel)
 		// 按渠道聚合的余额一览（每条渠道还剩多少钱）
 		adminGrp.GET("/ai/channels/balance", aiadmin.AdminChannelBalanceOverview)
+		adminGrp.GET("/ai/channels/spend", aiadmin.AdminChannelSpend) // 自动采样数据（不实时打上游）
 		// 模型统计：按渠道 / 模型 / 厂商聚合调用量、tokens、代扣与成功率
 		adminGrp.GET("/ai/usage-stats", aiadmin.AdminAiUsageStats)
 		// 渠道监控：临时输入令牌 + 用户 ID 探一次余额/连通性/最近扣费（不落库）

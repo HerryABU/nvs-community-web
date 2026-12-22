@@ -301,6 +301,23 @@ export const aiApi = {
     );
   },
 
+  // ---------- 渠道花费自动监控：读后端每 10 分钟的采样快照，不实时打上游 ----------
+  channelsSpend() {
+    return api.get<{
+      code: number;
+      data: {
+        channels: Array<{
+          base_url: string; label: string; remaining: number; used: number; granted: number;
+          currency: string; supported: boolean; sampled_at: string; low_balance: boolean;
+          window: { has_data: boolean; cost_used: number; requests: number; per_request: number; cost_per_1k_tok: number; minutes: number; tokens_total: number };
+          trend: Array<{ at: string; used: number; remaining: number }>;
+        }>;
+        auto_sample: { interval_minutes: number; last_run: string; channels: number };
+        note: string;
+      };
+    }>('/admin/ai/channels/spend');
+  },
+
   // ---------- 真实成本换算（虚拟记账单位 ≠ 真金白银） ----------
   // 中转站「quota÷500000 = 美元」只是站内代币；站长必须声明充值比例，
   // 才能把「还剩 5274」折算成真金白银的成本。

@@ -6,6 +6,7 @@ import (
 	"nvs-server/aiclient"
 	"nvs-server/models"
 	ai "nvs-server/models/ai"
+	aihub "nvs-server/models/aihub"
 )
 
 // ==================== 渠道余额采样（把「消耗了多少货币单位」算出来） ====================
@@ -55,48 +56,71 @@ func channelBalanceSampler() {
 	}
 }
 
-// SampleAllChannels 对每个有密钥的渠道采样一次（供后台定时调用，也可被管理端手动触发）。
-// 单渠道失败只跳过，不影响其它渠道。
+// SampleAllChannels 自动采样所有渠道的余额/累计消耗（每 10 分钟一次）。
+// 覆盖两类渠道：① 已保存凭据的渠道账户（New API 系，nap_ + 用户 ID）；
+// ② 模型池里配了模型密钥或系统访问令牌的渠道（官方/自定义/自动推断）。
+// 两类按 base_url 去重，同一渠道只打一次上游；单渠道失败只留 supported=false 样本，不影响其它渠道。
 func SampleAllChannels() int {
 	if models.DB == nil {
 		return 0
 	}
-	var modelsList []ai.AiModel
-	if err := models.DB.Where("api_key_enc != ''").Order("base_url, id").Find(&modelsList).Error; err != nil {
-		return 0
-	}
-	// 按 base_url 去重：同一渠道只采一次
 	seen := map[string]bool{}
 	ok := 0
-	for i := range modelsList {
-		m := &modelsList[i]
-		if m.BaseURL == "" || seen[m.BaseURL] {
-			continue
+
+	// ① 渠道账户：之前完全没被采样覆盖，导致 New API 中转只能在后台手动点按钮查
+	var accounts []aihub.AiChannelAccount
+	if err := models.DB.Where("enabled = ?", true).Find(&accounts).Error; err == nil {
+		for i := range accounts {
+			acc := &accounts[i]
+			if acc.BaseURL == "" || seen[acc.BaseURL] {
+				continue
+			}
+			b := ResolveAccountBalance(acc)
+			// 只有账户令牌真的查到余额才占位并落样本；否则留给模型池用 sk_ 密钥再试一次，
+			// 避免官方渠道只保存了模型密钥就被这里的「无 nap_ 令牌」误判为不可查。
+			// 失败样本也不落库，否则会污染「最近两次采样」的窗口估算。
+			if b.Supported {
+				seen[acc.BaseURL] = true
+				ok++
+				saveSample(acc.BaseURL, b)
+			}
 		}
-		seen[m.BaseURL] = true
-		key, err := m.DecryptApiKey()
-		if err != nil {
-			key = ""
-		}
-		b := aiclient.QueryChannelBalance(m.BaseURL, key, m.ProviderHint)
-		if b.Error != "" && !b.Supported {
-			// 无余额端点的渠道也记一条（supported=false），便于前端说明原因
-			_ = models.DB.Create(&ChannelBalanceSample{
-				BaseURL: m.BaseURL, Currency: b.Currency, Supported: false, SampledAt: time.Now(),
-			}).Error
-			continue
-		}
-		_ = models.DB.Create(&ChannelBalanceSample{
-			BaseURL: m.BaseURL, Remaining: b.TotalRemaining, Used: b.TotalUsed,
-			Granted: b.TotalGranted, Currency: b.Currency, Supported: b.Supported,
-			SampledAt: time.Now(),
-		}).Error
-		ok++
 	}
+
+	// ② 模型池渠道：用与手动查询相同的口径（custom/deepseek/newapi/auto）
+	var modelsList []ai.AiModel
+	if err := models.DB.Where("api_key_enc != '' OR account_token_enc != ''").
+		Order("base_url, id").Find(&modelsList).Error; err == nil {
+		for i := range modelsList {
+			m := &modelsList[i]
+			if m.BaseURL == "" || seen[m.BaseURL] {
+				continue
+			}
+			seen[m.BaseURL] = true
+			key, err := m.DecryptApiKey()
+			if err != nil {
+				key = ""
+			}
+			b := ResolveModelBalance(m, key)
+			saveSample(m.BaseURL, b)
+			if b.Supported {
+				ok++
+			}
+		}
+	}
+
 	// 顺手清理过期采样
 	_ = models.DB.Where("sampled_at < ?", time.Now().Add(-sampleRetention)).
 		Delete(&ChannelBalanceSample{}).Error
 	return ok
+}
+
+func saveSample(baseURL string, b aiclient.ChannelBalance) {
+	_ = models.DB.Create(&ChannelBalanceSample{
+		BaseURL: baseURL, Remaining: b.TotalRemaining, Used: b.TotalUsed,
+		Granted: b.TotalGranted, Currency: b.Currency, Supported: b.Supported,
+		SampledAt: time.Now(),
+	}).Error
 }
 
 // SaveChannelSample 记录一次渠道余额样本（后台定时采样与「管理端手动查询」共用）。
