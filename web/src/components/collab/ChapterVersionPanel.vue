@@ -37,12 +37,13 @@
           <div class="vp-actions">
             <el-button size="small" text @click="openDiff(v.version, prevVer(v.version))">与上一版对比</el-button>
             <el-button size="small" text @click="viewVersion(v)">查看内容</el-button>
-            <el-button size="small" text type="primary" :disabled="v.is_head" @click="doRevert(v)">回滚到此版</el-button>
+            <el-button size="small" text type="primary" :disabled="v.is_head" :loading="busyVersion === v.version" @click="doRevert(v)">回滚到此版</el-button>
             <el-button
               size="small"
               text
               type="danger"
               :disabled="v.is_head || v.deleted"
+              :loading="busyVersion === v.version"
               @click="doDelete(v)"
             >删除快照</el-button>
           </div>
@@ -130,7 +131,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import { vcsApi, type ChapterVersion, type ChapterBranchVO, type DiffResult, type MergeConflict } from '@/api/novel/vcs';
 
 const props = defineProps<{ visible: boolean; novelId: number; chapterNum: number }>();
@@ -138,6 +139,7 @@ const emit = defineEmits<{ 'update:visible': [boolean] }>();
 
 const loading = ref(false);
 const busy = ref(false);
+const busyVersion = ref(0); // 精确到版本号的 loading，避免一个按钮忙时整列都转圈
 const branch = ref('main');
 const branches = ref<ChapterBranchVO[]>([]);
 const versions = ref<ChapterVersion[]>([]);
@@ -223,7 +225,15 @@ async function viewVersion(v: ChapterVersion) {
 }
 
 async function doRevert(v: ChapterVersion) {
+  try {
+    await ElMessageBox.confirm(
+      `回滚到 v${v.version}？当前正文会先自动存档为新版本，不会丢失现有内容。`,
+      '版本回滚',
+      { type: 'warning', confirmButtonText: '确认回滚', cancelButtonText: '取消' },
+    );
+  } catch { return; }
   busy.value = true;
+  busyVersion.value = v.version;
   try {
     await vcsApi.revert(props.novelId, props.chapterNum, v.version, branch.value);
     ElMessage.success('已回滚并生成新版本');
@@ -233,11 +243,20 @@ async function doRevert(v: ChapterVersion) {
     ElMessage.error(e?.response?.data?.message || '回滚失败');
   } finally {
     busy.value = false;
+    busyVersion.value = 0;
   }
 }
 
 async function doDelete(v: ChapterVersion) {
+  try {
+    await ElMessageBox.confirm(
+      `删除 v${v.version} 的历史快照？作者与提交记录会保留，但快照正文不可恢复。`,
+      '删除快照',
+      { type: 'warning', confirmButtonText: '确认删除', cancelButtonText: '取消' },
+    );
+  } catch { return; }
   busy.value = true;
+  busyVersion.value = v.version;
   try {
     await vcsApi.deleteVersion(props.novelId, props.chapterNum, v.version, branch.value);
     ElMessage.success('已删除该历史快照（作者与提交记录保留）');
@@ -246,6 +265,7 @@ async function doDelete(v: ChapterVersion) {
     ElMessage.error(e?.response?.data?.message || '删除失败');
   } finally {
     busy.value = false;
+    busyVersion.value = 0;
   }
 }
 
