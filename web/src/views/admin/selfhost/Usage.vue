@@ -37,6 +37,15 @@
     </el-card>
 
     <el-card shadow="never" class="us-iso">
+      <template #header><div class="us-title">隔离引擎指标</div></template>
+      <el-table :data="isoMetrics" stripe size="small" max-height="220">
+        <el-table-column prop="name" label="指标" min-width="180" />
+        <el-table-column prop="value" label="值" min-width="160" />
+        <template #empty><el-empty description="暂无隔离指标（隔离引擎未启用或无采样）" :image-size="50" /></template>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never" class="us-iso">
       <template #header><div class="us-title">空间隔离自检</div></template>
       <el-alert v-if="!issues.length" type="success" :closable="false" show-icon title="没有发现项目之间越权访问的问题" />
       <el-table v-else :data="issues" stripe size="small">
@@ -61,6 +70,7 @@ const isMobile = useIsMobile();
 const loading = ref(false);
 const usage = ref<UsageRow[]>([]);
 const issues = ref<IsolationIssue[]>([]);
+const isoMetrics = ref<Record<string, any>[]>([]);
 const mb = (n: number) => ((Number(n) || 0) / 1048576).toFixed(2);
 
 // 汇总统计：一眼看清整体规模，不必逐行心算。
@@ -84,9 +94,14 @@ const summary = computed(() => {
 async function load() {
   loading.value = true;
   try {
-    const [u, i] = await Promise.all([selfhostApi.adminUsage(), selfhostApi.adminIsolation()]);
+    const [u, i, m] = await Promise.all([
+      selfhostApi.adminUsage(),
+      selfhostApi.adminIsolation(),
+      selfhostApi.adminIsoMetrics().catch(() => null),
+    ]);
     usage.value = u.data.data.usage || [];
     issues.value = i.data.data.issues || [];
+    isoMetrics.value = (m as any)?.data?.data?.metrics || [];
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '加载失败');
   } finally {

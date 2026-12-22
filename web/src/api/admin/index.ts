@@ -242,6 +242,11 @@ export const adminApi = {
     return api.post(`/admin/withdrawals/${id}/review`, { action });
   },
 
+  /** 重算作品统计（不传 id = 全站；传 id = 单部） */
+  recomputeNovelStats(id?: number) {
+    return api.post('/admin/recompute-novel-stats', null, { params: id ? { id } : undefined });
+  },
+
   // 举报
   getReports(status?: string, targetType?: string) {
     const params: Record<string, string> = {};

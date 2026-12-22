@@ -182,6 +182,27 @@
             </template>
           </el-table>
         </el-tab-pane>
+
+        <!-- ==================== 数据维护 ==================== -->
+        <el-tab-pane label="数据维护" name="maintain">
+          <el-alert type="info" :closable="false" show-icon style="margin-bottom:16px">
+            <template #title>
+              按章节正文重新统计作品的总字数、章节数与更新时间。历史数据因导入/迁移产生偏差时，可在这里修复。
+            </template>
+          </el-alert>
+          <el-form label-width="130px" style="max-width:560px">
+            <el-form-item label="单部作品 ID">
+              <el-input-number v-model="recomputeId" :min="0" controls-position="right" placeholder="0 = 全站" />
+              <span class="muted small" style="margin-left:10px">填 0 表示重算全部作品</span>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" :loading="recomputing" @click="doRecompute">开始重算</el-button>
+            </el-form-item>
+            <el-form-item v-if="recomputeResult">
+              <el-alert type="success" :closable="false" :title="recomputeResult" />
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
       </el-tabs>
     </div>
   </div>
@@ -198,6 +219,32 @@ import StateBlock from '@/components/common/StateBlock.vue';
 import DbJobProgress from '@/components/admin/DbJobProgress.vue';
 
 const activeTab = ref('migrate');
+
+// ---------- 数据维护 ----------
+const recomputing = ref(false);
+const recomputeId = ref(0);
+const recomputeResult = ref('');
+
+async function doRecompute() {
+  try {
+    await ElMessageBox.confirm(
+      recomputeId.value > 0 ? `确认重算作品 #${recomputeId.value} 的统计？` : '确认重算全站作品的字数/章节统计？数据量大时可能需要几秒。',
+      '重算确认',
+      { type: 'warning' },
+    );
+  } catch { return; }
+  recomputing.value = true;
+  recomputeResult.value = '';
+  try {
+    const r = await adminApi.recomputeNovelStats(recomputeId.value || undefined);
+    recomputeResult.value = r.data?.data?.message || '重算完成';
+    ElMessage.success(recomputeResult.value);
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '重算失败');
+  } finally {
+    recomputing.value = false;
+  }
+}
 
 // ---------- 迁移 ----------
 const migrating = ref(false);

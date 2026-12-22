@@ -108,6 +108,14 @@ export const honeypotApi = {
   bans() {
     return api.get<{ code: number; data: { list: Record<string, string> } }>('/admin/honeypot/bans');
   },
+  /** 冷归档清单（90 天 TTL 事件先写 jsonl.gz 再删） */
+  archives() {
+    return api.get<{ code: number; data: { list: any[]; dir_hint: string } }>('/admin/honeypot/archives');
+  },
+  /** 当前蜜罐库是内嵌还是独立库 */
+  dbInfo() {
+    return api.get<{ code: number; data: { isolated: boolean; path: string } }>('/admin/honeypot/db');
+  },
   ban(ip: string, minutes = 60) {
     return api.post('/admin/honeypot/ban', { ip, minutes });
   },
