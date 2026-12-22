@@ -5,9 +5,11 @@ package adminsite
 // 与代币（models/wallet）两套账目物理隔离。
 
 import (
+	"errors"
 	"math"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"nvs-server/handlers/admincommon"
@@ -17,7 +19,29 @@ import (
 	"nvs-server/utils/infra"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
+
+// 提现按用户串行：SQLite 无行锁，同一用户并发提交会同时通过余额检查导致超提。
+// NVS 单进程部署，进程内互斥即可覆盖真实并发场景；跨实例由 DB 唯一索引/事务兜底。
+var withdrawalLocks sync.Map // userID -> *sync.Mutex
+
+func withdrawalLock(userID uint) *sync.Mutex {
+	l, _ := withdrawalLocks.LoadOrStore(userID, &sync.Mutex{})
+	return l.(*sync.Mutex)
+}
+
+// earningsSummaryTx 事务内计算余额，供提现写入时复用（避免读旧快照）。
+func earningsSummaryTx(tx *gorm.DB, userID uint) (total, held, available float64) {
+	tx.Model(&platform.EarningsRecord{}).
+		Where("user_id = ?", userID).
+		Select("COALESCE(SUM(amount),0)").Scan(&total)
+	tx.Model(&platform.WithdrawalRequest{}).
+		Where("user_id = ? AND status IN ?", userID, []string{withdrawPending, withdrawApproved, withdrawPaid}).
+		Select("COALESCE(SUM(amount),0)").Scan(&held)
+	available = math.Max(0, math.Round((total-held)*100)/100)
+	return
+}
 
 const (
 	vipAppPending  = "pending"
@@ -137,7 +161,9 @@ func ApproveVip(c *gin.Context) {
 		infra.BadRequest(c, "该申请已处理，不能重复审核")
 		return
 	}
-	models.DB.Model(&models.User{}).Where("id = ?", app.UserID).Update("role", "vip_author")
+	// 只升级仍是 author 的账号：审核期间若被提升为管理员/警方，不能被降级
+	models.DB.Model(&models.User{}).Where("id = ? AND role = ?", app.UserID, "author").
+		Update("role", "vip_author")
 	infra.SuccessMessage(c, "已批准", gin.H{"id": id, "status": vipAppApproved, "reviewed_at": now})
 }
 
@@ -202,26 +228,37 @@ func RequestWithdraw(c *gin.Context) {
 		infra.BadRequest(c, "请填写收款方式与收款账号")
 		return
 	}
-	// 已有待审/待打款申请时不允许重复占位
-	var pendingCount int64
-	models.DB.Model(&platform.WithdrawalRequest{}).
-		Where("user_id = ? AND status IN ?", userID, []string{withdrawPending, withdrawApproved}).
-		Count(&pendingCount)
-	if pendingCount > 0 {
-		infra.BadRequest(c, "已有待处理的提现申请，请等待审核完成")
-		return
-	}
-	_, _, available, _, _ := earningsSummary(userID)
-	if req.Amount > available {
-		infra.BadRequest(c, "提现金额超过可提现余额")
-		return
-	}
+	// 同一用户串行：余额检查 + pending 检查 + 建单必须原子，否则并发请求可各自通过检查导致超提
+	mu := withdrawalLock(userID)
+	mu.Lock()
+	defer mu.Unlock()
+
 	wr := &platform.WithdrawalRequest{
 		UserID: userID, Amount: req.Amount, Method: req.Method,
 		Account: req.Account, Status: withdrawPending,
 	}
-	if err := models.DB.Create(wr).Error; err != nil {
-		infra.InternalError(c, "提交提现申请失败")
+	err := models.DB.Transaction(func(tx *gorm.DB) error {
+		var u models.User
+		if e := tx.Select("id").Where("id = ?", userID).First(&u).Error; e != nil {
+			return errors.New("用户不存在")
+		}
+		var pendingCount int64
+		if e := tx.Model(&platform.WithdrawalRequest{}).
+			Where("user_id = ? AND status IN ?", userID, []string{withdrawPending, withdrawApproved}).
+			Count(&pendingCount).Error; e != nil {
+			return e
+		}
+		if pendingCount > 0 {
+			return errors.New("已有待处理的提现申请，请等待审核完成")
+		}
+		_, _, available := earningsSummaryTx(tx, userID)
+		if req.Amount > available {
+			return errors.New("提现金额超过可提现余额")
+		}
+		return tx.Create(wr).Error
+	})
+	if err != nil {
+		infra.BadRequest(c, err.Error())
 		return
 	}
 	infra.SuccessMessage(c, "提现申请已提交，等待站长审核", wr)
