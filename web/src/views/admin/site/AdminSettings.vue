@@ -112,6 +112,10 @@
         <el-form-item label="IDC / ISP 许可证">
           <el-input v-model="configForm.site_idc_license" placeholder="如：京IDC证0001号" style="width: 320px" />
         </el-form-item>
+        <el-form-item label="隔离墙提示文案">
+          <el-input v-model="configForm.wall_warning_text" type="textarea" :rows="2" maxlength="500" placeholder="进入敏感分区确认弹窗中展示的站长提示（纯文本）" />
+          <span class="hint-text">填写后，前台隔离墙确认弹窗会展示这段提示；留空则不显示。</span>
+        </el-form-item>
         <SectionHeader
           title="SEO 设置"
           subtitle="robots.txt 抓取策略"
@@ -168,7 +172,7 @@ async function saveFfmpegPath() {
 const configForm = reactive<Record<string, string>>({
   site_name: '', vip_enabled: '',
   robots_txt: '', guidelines: '',
-  site_icp: '', site_psb: '', site_psb_link: '',
+  site_icp: '', site_psb: '', site_psb_link: '', wall_warning_text: '',
   // 其他备案信息（可选）
   site_net_culture_license: '', site_app_filing: '', site_broadcast_license: '', site_idc_license: '' });
 const vipEnabled = ref(false);
@@ -207,6 +211,7 @@ async function loadConfig() {
     configForm.site_icp = data.site_icp || '';
     configForm.site_psb = data.site_psb || '';
     configForm.site_psb_link = data.site_psb_link || '';
+    configForm.wall_warning_text = data.wall_warning_text || '';
     configForm.site_net_culture_license = data.site_net_culture_license || '';
     configForm.site_app_filing = data.site_app_filing || '';
     configForm.site_broadcast_license = data.site_broadcast_license || '';
@@ -228,6 +233,7 @@ async function saveConfig() {
       site_icp: configForm.site_icp,
       site_psb: configForm.site_psb,
       site_psb_link: configForm.site_psb_link,
+      wall_warning_text: configForm.wall_warning_text,
       site_net_culture_license: configForm.site_net_culture_license,
       site_app_filing: configForm.site_app_filing,
       site_broadcast_license: configForm.site_broadcast_license,

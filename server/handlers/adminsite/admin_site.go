@@ -572,7 +572,9 @@ func GetSiteInfo(c *gin.Context) {
 	loginMethods := models.GetLoginMethods()
 	infra.Success(c, gin.H{
 		"site_name": models.GetSiteName(), "wall_zones": wallCfg.Zones, "wall_enabled": wallCfg.Enabled,
-		"email_verify": models.IsEmailVerifyEnabled(), "captcha_enabled": models.IsCaptchaEnabled(),
+		// 隔离墙/登录墙提示文案：站长在「站点设置」配置，前台确认弹窗以纯文本展示
+		"wall_warning_text": models.GetPlatformConfig("wall_warning_text"),
+		"email_verify":      models.IsEmailVerifyEnabled(), "captcha_enabled": models.IsCaptchaEnabled(),
 		"home_module": models.GetHomeModule(),
 		"guidelines":  guidelines,
 		"site_icp":    icp, "site_psb": psb, "site_psb_link": psbLink,

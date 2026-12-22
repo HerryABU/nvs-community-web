@@ -19,6 +19,10 @@
           <p><strong>📝 作者提醒：</strong></p>
           <p>{{ customWarning }}</p>
         </div>
+        <div v-if="siteWarning" class="sz-custom-warning">
+          <p><strong>📢 站点提示：</strong></p>
+          <p>{{ siteWarning }}</p>
+        </div>
         <div v-if="isCrossDomain" class="sz-cross-banner">
           <p><strong>🔴 跨域警告：</strong>您正在从一个敏感分区跨越到另一个敏感分区。</p>
           <p>不同分区具有不同的文化背景和内容规范，跨域访问可能涉及额外的法律与心理风险。</p>
@@ -118,6 +122,9 @@ const emit = defineEmits<{
   cancel: [];
 }>();
 
+// 站长在「站点设置 → 隔离墙提示文案」配置的公开提示，纯文本展示
+const siteWarning = ref('');
+
 // 从 API 获取的 zone 详细配置
 const detail = ref<{
   steps: number;
@@ -147,6 +154,10 @@ async function fetchZoneDetail() {
       };
     }
   } catch { /* use defaults */ }
+  try {
+    const info = await api.get('/site-info');
+    siteWarning.value = info.data?.data?.wall_warning_text || '';
+  } catch { /* 提示非必需，拉取失败不影响门禁 */ }
 }
 
 // 总步数 = zone 配置步数 + 跨域额外步数
