@@ -1642,3 +1642,14 @@ body.ai-immersive { padding-top: 0 !important; }
   color: var(--text-light);
   text-align: center;
 }
+
+/* ===== 表格单元格：中文不要被逐字折断 =====
+   Element Plus 的 .cell 默认 white-space:normal + word-break:break-all，
+   「已发布」「管理员」这类短中文在窄列里会被拆成竖排，极难阅读。
+   全局改为单行；超长内容配合列的 show-overflow-tooltip 看全文。
+   确实需要换行的列（正文/理由等），页面内用
+   :deep(.el-table .cell){white-space:normal;word-break:break-all} 单独覆盖。 */
+.el-table .cell {
+  white-space: nowrap;
+  word-break: normal;
+}
