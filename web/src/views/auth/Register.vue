@@ -312,7 +312,8 @@ async function handleRegister() {
       nickname,
       form.agreeToGuidelines,
       emailVerifyRequired.value ? form.verifyCode : undefined,
-      captchaRequired.value ? captchaToken.value : undefined
+      captchaRequired.value ? captchaToken.value : undefined,
+      gateHint.value.require_invite ? form.invite.trim() : undefined
     );
     if (res.code === 0) {
       ElMessage.success('注册成功');

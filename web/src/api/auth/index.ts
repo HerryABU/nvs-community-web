@@ -14,6 +14,8 @@ export interface RegisterParams {
   agree_to_guidelines: boolean;
   verify_code?: string;
   captcha_token?: string;
+  /** 邀请码：站长开启邀请制时必填，后端注册事务内原子消费 */
+  invite_code?: string;
 }
 
 export interface CaptchaIssueResp {

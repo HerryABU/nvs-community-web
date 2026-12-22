@@ -67,8 +67,8 @@ export const useAuthStore = defineStore('auth', () => {
     return res.data;
   }
 
-  async function register(username: string, email: string, password: string, nickname?: string, agreeToGuidelines: boolean = true, verifyCode?: string, captchaToken?: string) {
-    const res = await authApi.register({ username, email, password, nickname, agree_to_guidelines: agreeToGuidelines, verify_code: verifyCode, captcha_token: captchaToken });
+  async function register(username: string, email: string, password: string, nickname?: string, agreeToGuidelines: boolean = true, verifyCode?: string, captchaToken?: string, inviteCode?: string) {
+    const res = await authApi.register({ username, email, password, nickname, agree_to_guidelines: agreeToGuidelines, verify_code: verifyCode, captcha_token: captchaToken, invite_code: inviteCode });
     if (res.data.code === 0) {
       user.value = res.data.data.user;
       ready.value = true;
