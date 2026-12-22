@@ -55,46 +55,7 @@
         <p class="muted small" style="margin:0">关闭后用户端 AI 入口立即隐藏，进行中的调用不受影响。</p>
       </div>
 
-      <!-- ============ 路由策略 ============ -->
-      <div v-show="at('policy', 'route')" class="admin-panel" style="margin-top:16px">
-        <SectionHeader title="路由策略" subtitle="自动选模型：最便宜 / 最快 / 按场景；失败自动降级并在输出里明确提示" :icon="'🧭'" gradient="blue" />
-        <el-form label-width="120px" style="max-width:760px;margin-top:10px">
-          <el-form-item label="全局策略">
-            <el-radio-group v-model="route.strategy">
-              <el-radio-button value="manual">手动（按优先级）</el-radio-button>
-              <el-radio-button value="cheapest">最便宜</el-radio-button>
-              <el-radio-button value="fastest">最快（近 7 天实测）</el-radio-button>
-              <el-radio-button value="scene">按场景</el-radio-button>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item v-if="route.strategy === 'scene'" label="场景策略">
-            <div class="route-scenes">
-              <div v-for="(v, k) in route.scene_strategy" :key="k" class="route-scene-row">
-                <span class="route-scene-key">{{ k }}</span>
-                <el-select v-model="route.scene_strategy[k]" size="small" style="width:150px">
-                  <el-option label="最便宜" value="cheapest" />
-                  <el-option label="最快" value="fastest" />
-                  <el-option label="手动" value="manual" />
-                </el-select>
-              </div>
-              <span class="muted small">场景：ai_hub（工作台）/ oc_turn（OC 发言）/ oc_publish（发布润色）/ group_bot（群内 AI）</span>
-            </div>
-          </el-form-item>
-          <el-form-item label="失败降级">
-            <el-switch v-model="route.fallback" />
-            <el-input-number v-model="route.max_fallback" :min="1" :max="3" style="margin-left:12px" />
-            <span class="muted small" style="margin-left:8px">最多切换几个备用模型；降级会在输出里标注「模型已降级：A → B（原因）」</span>
-          </el-form-item>
-          <el-form-item label="境内优先">
-            <el-switch v-model="route.prefer_domestic" />
-            <span class="muted small" style="margin-left:8px">仅影响排序（合规取向），不硬性排除境外模型</span>
-          </el-form-item>
-          <el-form-item>
-            <el-button type="primary" :loading="routeSaving" @click="saveRoute">保存策略</el-button>
-            <span class="muted small" style="margin-left:10px">{{ routeHint }}</span>
-          </el-form-item>
-        </el-form>
-      </div>
+      <PoolRoutePolicy v-show="at('policy', 'route')" />
 
       <!-- ============ 自由添加（手工逐个建，不受渠道约束） ============ -->
       <div v-show="at('config', 'free')" class="admin-panel" style="margin-top:16px">
@@ -186,108 +147,9 @@
         <StateBlock v-else state="empty" title="还没有渠道" description="点「新增渠道并拉取」填上游地址与密钥，即可批量导入模型" />
       </div>
 
-      <!-- ============ 模型统计（三个维度共用一张表，按二级切换） ============ -->
-      <div v-show="level1 === 'stats'" class="admin-panel" style="margin-top:16px">
-        <SectionHeader
-          :title="`用量统计 · 按${statsDim === 'channel' ? '渠道' : statsDim === 'vendor' ? '厂商' : '模型'}`"
-          subtitle="近 30 天调用日志聚合：调用量 / tokens / 实扣代币 / 成功率 / 平均延迟"
-          :icon="'📊'"
-          gradient="blue"
-        />
-        <div class="stats-sum">
-          <span>调用 <b>{{ usageTotals.req }}</b> 次</span>
-          <span>tokens <b>{{ usageTotals.tok }}</b></span>
-          <span>实扣代币 <b>{{ usageTotals.cost }}</b></span>
-        </div>
-        <el-table v-if="usageRows.length" :data="usageRows" v-loading="usageLoading" style="width:100%" size="small">
-          <el-table-column prop="name" :label="statsDim === 'channel' ? '上游地址' : statsDim === 'vendor' ? '厂商' : '模型'" min-width="200" show-overflow-tooltip />
-          <el-table-column v-if="statsDim !== 'model'" prop="model_count" label="模型数" width="80" />
-          <el-table-column prop="requests" label="调用" width="80" sortable />
-          <el-table-column label="成功率" width="90">
-            <template #default="{ row }">
-              <span :class="{ 'stat-bad': row.success_pct < 90 }">{{ row.success_pct }}%</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="tokens 入/出" width="150">
-            <template #default="{ row }">{{ row.tokens_in }} / {{ row.tokens_out }}</template>
-          </el-table-column>
-          <el-table-column prop="cost" label="实扣代币" width="100" sortable />
-          <el-table-column label="平均延迟" width="100">
-            <template #default="{ row }">{{ row.avg_latency ? row.avg_latency + ' ms' : '—' }}</template>
-          </el-table-column>
-        </el-table>
-        <StateBlock
-          v-else-if="!usageLoading"
-          state="empty"
-          title="近 30 天没有调用记录"
-          description="模型被实际调用后这里才会有数据；试算与失败重试不计入。"
-        />
-      </div>
 
-      <!-- ============ 渠道花费自动监控（每 10 分钟后端自动采样，无需手动查询） ============ -->
-      <div v-show="level1 === 'stats'" class="admin-panel spend-panel" style="margin-top:16px">
-        <SectionHeader
-          title="渠道花费自动监控"
-          subtitle="后端每 10 分钟自动采样上游余额；窗口消耗为估算值（余额差 ÷ 期间请求数），不是精确账单"
-          :icon="'💹'"
-          gradient="green"
-        >
-          <template #actions>
-            <span class="muted small">最近采样：{{ spendMeta.last_run || '尚未采样' }}</span>
-            <el-button size="small" :loading="spendLoading" @click="loadChannelSpend">刷新</el-button>
-          </template>
-        </SectionHeader>
-        <div class="spend-sum">
-          <span>监控渠道 <b>{{ spendMeta.channels }}</b></span>
-          <span>低余额 <b :class="{ 'stat-bad': lowSpendCount > 0 }">{{ lowSpendCount }}</b></span>
-          <span>自动采样间隔 <b>{{ spendMeta.interval_minutes || 10 }} 分钟</b></span>
-        </div>
-        <StateBlock
-          v-if="!spendChannels.length && !spendLoading"
-          state="empty"
-          skeleton="card"
-          title="还没有渠道采样"
-          description="配置渠道凭据后，后端每 10 分钟自动采样一次；也可点「刷新」立即读取最新样本"
-        />
-        <el-collapse v-else v-model="spendOpen" class="spend-collapse">
-          <el-collapse-item v-for="ch in spendChannels" :key="ch.base_url" :name="ch.base_url">
-            <template #title>
-              <div class="spend-title">
-                <el-tag v-if="ch.low_balance" type="danger" size="small">低余额</el-tag>
-                <el-tag v-else-if="!ch.supported" type="info" size="small">无余额接口</el-tag>
-                <b>{{ ch.label }}</b>
-                <span class="muted small">{{ ch.base_url }}</span>
-              </div>
-              <div class="spend-inline">
-                <template v-if="ch.supported">
-                  剩余 <b>{{ fmtAmt(ch.remaining) }}</b> {{ ch.currency }} ·
-                  窗口消耗 <b>{{ fmtAmt(ch.window.cost_used) }}</b>
-                </template>
-                <template v-else>暂不支持余额查询</template>
-              </div>
-            </template>
-            <el-descriptions :column="2" border size="small">
-              <el-descriptions-item label="已用 / 总额">{{ fmtAmt(ch.used) }} / {{ fmtAmt(ch.granted) }} {{ ch.currency }}</el-descriptions-item>
-              <el-descriptions-item label="最近采样">{{ fmtTime(ch.sampled_at) }}</el-descriptions-item>
-              <el-descriptions-item label="窗口请求数">{{ ch.window.requests }}</el-descriptions-item>
-              <el-descriptions-item label="窗口时长">{{ ch.window.minutes }} 分钟</el-descriptions-item>
-              <el-descriptions-item label="估算单次消耗">{{ ch.window.has_data ? fmtAmt(ch.window.per_request) + ' ' + ch.currency : '—' }}</el-descriptions-item>
-              <el-descriptions-item label="每千 token 成本">{{ ch.window.cost_per_1k_tok ? fmtAmt(ch.window.cost_per_1k_tok) + ' ' + ch.currency : '—' }}</el-descriptions-item>
-            </el-descriptions>
-            <h4 class="spend-sub">近 24h 采样趋势（{{ ch.trend.length }} 点）</h4>
-            <el-table :data="ch.trend" size="small" max-height="200">
-              <el-table-column prop="at" label="采样时间" width="190" />
-              <el-table-column label="累计已用" width="140">
-                <template #default="{ row }">{{ fmtAmt(row.used) }}</template>
-              </el-table-column>
-              <el-table-column label="剩余" min-width="140">
-                <template #default="{ row }">{{ fmtAmt(row.remaining) }}</template>
-              </el-table-column>
-              <template #empty><el-empty description="暂无趋势数据" :image-size="50" /></template>
-            </el-table>
-          </el-collapse-item>
-        </el-collapse>
-      </div>
+      <PoolUsageStats v-show="level1 === 'stats'" :dim="level2 === 'model' || level2 === 'vendor' ? level2 : 'channel'" />
+      <PoolChannelSpend v-show="level1 === 'stats'" style="margin-top:16px" />
 
       <!-- ============ 模型列表 ============ -->
       <div v-show="at('config', 'model')" class="admin-panel" style="margin-top:16px">
@@ -391,62 +253,7 @@
       </div>
     </div>
 
-    <!-- ============ 厂商管理 ============ -->
-    <div v-show="at('config', 'vendor')" class="admin-panel" style="margin-top:16px">
-      <SectionHeader title="厂商管理" subtitle="厂商 = 模型 ID 前缀（如 deepseek），按厂商聚合与筛选；导入时按前缀归类" :icon="'🏷️'" gradient="teal" />
-      <div class="table-toolbar">
-        <span class="muted small">共 {{ vendors.length }} 个厂商（启用 {{ enabledVendorCount }} 个）</span>
-        <el-button type="primary" :icon="Plus" @click="openVendorCreate">添加厂商</el-button>
-      </div>
-      <el-table :data="vendors" v-loading="vendorLoading">
-        <el-table-column prop="name" label="厂商名" min-width="120" show-overflow-tooltip />
-        <el-table-column label="ID 前缀" min-width="130" show-overflow-tooltip>
-          <template #default="{ row }"><code v-if="row.prefix">{{ row.prefix }}</code><span v-else class="muted">—</span></template>
-        </el-table-column>
-        <el-table-column prop="models" label="模型数" width="90" />
-        <el-table-column label="启用" width="80">
-          <template #default="{ row }"><el-switch v-model="row.enabled" size="small" @change="toggleVendor(row)" /></template>
-        </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
-          <template #default="{ row }">
-            <el-button size="small" text type="primary" @click="openVendorEdit(row)">编辑</el-button>
-            <el-button size="small" text type="danger" @click="removeVendor(row)">删除</el-button>
-          </template>
-        </el-table-column>
-        <template #empty><EmptyState icon="🏷️" text="暂无厂商，点击右上角添加" /></template>
-      </el-table>
-    </div>
-
-    <!-- ============ 厂商版本矩阵（管理端专用） ============ -->
-    <div v-show="at('config', 'vendor')" class="admin-panel" style="margin-top:16px">
-      <SectionHeader title="厂商版本矩阵" subtitle="按 厂商→版本→亚版本 聚合；同一版本下高亮最新亚版本（仅管理端可见，用户侧只看主名字）" :icon="'🧬'" gradient="indigo" />
-      <div class="matrix-wrap" v-loading="matrixLoading">
-        <div v-for="v in matrix" :key="v.id" class="matrix-vendor">
-          <div class="matrix-vendor-head">
-            <strong>{{ v.name }}</strong>
-            <code v-if="v.prefix" class="matrix-prefix">{{ v.prefix }}</code>
-            <span class="muted small">（{{ v.models }} 个模型）</span>
-          </div>
-          <div v-if="!v.versions.length" class="muted small" style="padding:6px 0">无版本信息</div>
-          <div v-for="ver in v.versions" :key="ver.version" class="matrix-version">
-            <div class="matrix-version-head">
-              <span class="matrix-version-tag">{{ ver.version }}</span>
-              <el-tag v-if="ver.newest_sub_version" size="small" type="success">最新亚版本：{{ ver.newest_sub_version }}</el-tag>
-              <span class="muted small">{{ ver.count }} 个</span>
-            </div>
-            <div class="matrix-subs">
-              <span
-                v-for="it in ver.items"
-                :key="it.id"
-                class="matrix-sub"
-                :class="{ 'matrix-sub-newest': it.newest }"
-              >{{ it.sub_version || '（无亚版本）' }}<em v-if="it.newest">★</em></span>
-            </div>
-          </div>
-        </div>
-        <EmptyState v-if="!matrixLoading && !matrix.length" icon="🧬" text="暂无厂商版本数据" />
-      </div>
-    </div>
+    <PoolVendors :visible="at('config', 'vendor')" @count-change="vendorCount = $event" />
 
     <!-- ============ 聚合分类定价 ============ -->
     <div v-show="at('policy', 'pricing')" class="admin-panel" style="margin-top:16px">
@@ -1166,33 +973,11 @@
       </el-table>
     </el-drawer>
 
-    <!-- ============ 厂商创建 / 编辑对话框 ============ -->
-    <el-dialog v-model="vendorDialog" :title="vendorEditing ? '编辑厂商' : '添加厂商'" width="440px">
-      <el-form label-width="90px">
-        <el-form-item label="厂商名" required>
-          <el-input v-model="vendorForm.name" placeholder="如 DeepSeek / 阿里通义 / 字节跳动" maxlength="32" />
-        </el-form-item>
-        <el-form-item label="ID 前缀" required>
-          <el-input v-model="vendorForm.prefix" placeholder="如 deepseek（模型 ID 约定：前缀-版本-亚版本）" maxlength="64" />
-          <div class="kind-hint">模型 ID 约定：前缀-版本-亚版本（如 deepseek-v3.1-turbo），导入时按此前缀归类，用户侧只看厂商主名字</div>
-        </el-form-item>
-        <el-form-item label="排序">
-          <el-input-number v-model="vendorForm.sort_order" :min="0" :max="999" controls-position="right" />
-        </el-form-item>
-        <el-form-item label="启用" v-if="vendorEditing">
-          <el-switch v-model="vendorForm.enabled" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="vendorDialog = false">取消</el-button>
-        <el-button type="primary" :loading="vendorSaving" @click="saveVendor">保存</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { MagicStick, Plus } from '@element-plus/icons-vue';
@@ -1202,29 +987,10 @@ import EmptyState from '@/components/common/EmptyState.vue';
 import { aiApi, channelAccountApi, channelBatchApi, type AdminAiModel, type AiModelPreset, type AiVendor, type AiCategoryPrice, type AiVendorMatrixEntry, type ProviderModelSuggestion, type AdminChannelReport, type CostRateSetting, type AiChannelAccount } from '@/api/ai';
 import { adminApi } from '@/api/admin';
 import StateBlock from '@/components/common/StateBlock.vue';
-
-// ==================== 渠道花费自动监控 ====================
-// 后端每 10 分钟自动采样；前端进入页面即读快照并每 60 秒刷新一次，
-// 不再要求站长逐个点「渠道余额」按钮才看到花费。
-const spendLoading = ref(false);
-const spendChannels = ref<any[]>([]);
-const spendMeta = reactive({ last_run: '', channels: 0, interval_minutes: 10 });
-const spendOpen = ref<string[]>([]);
-const lowSpendCount = computed(() => spendChannels.value.filter((c) => c.low_balance).length);
-let spendTimer: number | undefined;
-
-function fmtAmt(n: number) { return Number(n || 0).toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); }
-function fmtTime(s: string) { return s ? s.replace('T', ' ').slice(0, 19) : '—'; }
-
-async function loadChannelSpend() {
-  spendLoading.value = true;
-  try {
-    const res = await aiApi.channelsSpend();
-    spendChannels.value = res.data?.data?.channels || [];
-    Object.assign(spendMeta, res.data?.data?.auto_sample || {});
-  } catch { /* 监控是辅助信息，失败不打扰主流程 */ }
-  finally { spendLoading.value = false; }
-}
+import PoolChannelSpend from './parts/PoolChannelSpend.vue';
+import PoolRoutePolicy from './parts/PoolRoutePolicy.vue';
+import PoolUsageStats from './parts/PoolUsageStats.vue';
+import PoolVendors from './parts/PoolVendors.vue';
 
 // ==================== 两级导航（URL query 参数） ====================
 // 一级决定"做什么"，二级决定"从哪个角度看"。两层都用 query 参数表达：
@@ -1283,13 +1049,15 @@ const level1Tabs = [
 ];
 
 // 二级按钮带计数，省得逐个点开确认
+const vendorCount = ref(0);
+
 const level2Tabs = computed(() => {
   const base = LEVEL2_MAP[level1.value];
   const counts: Partial<Record<L2, number | null>> = {
     free: null,
     channel: channelGroups.value.length,
     model: models.value.length,
-    vendor: vendors.value.length,
+    vendor: vendorCount.value,
     route: null,
     pricing: categoryPrices.value.length,
   };
@@ -1313,13 +1081,11 @@ function switchLevel1(k: L1) {
   const list = LEVEL2_MAP[k];
   if (!list.some((x) => x.key === level2.value)) level2.value = list[0].key;
   syncQuery();
-  if (k === 'stats') loadUsageStats();
 }
 
 function switchLevel2(k: L2) {
   level2.value = k;
   syncQuery();
-  if (level1.value === 'stats') loadUsageStats();
 }
 
 // 地址栏被外部改动（粘贴链接、前进/后退）时同步视图
@@ -1330,7 +1096,6 @@ watch(
     if (l1 === level1.value && l2 === level2.value) return;
     level1.value = l1;
     level2.value = l2;
-    if (l1 === 'stats') loadUsageStats();
   },
 );
 
@@ -1430,30 +1195,6 @@ async function batchDeleteChannels() {
   }
 }
 
-// ---------- 模型统计 ----------
-const statsDim = computed<L2>(() => (level2.value === 'model' || level2.value === 'vendor' ? level2.value : 'channel'));
-const usageLoading = ref(false);
-const usageRows = ref<any[]>([]);
-const usageTotals = reactive({ req: 0, tok: 0, cost: 0 });
-
-async function loadUsageStats() {
-  if (level1.value !== 'stats') return;
-  usageLoading.value = true;
-  try {
-    const res = await aiApi.usageStats(statsDim.value, 30);
-    if (res.data.code === 0) {
-      const d = res.data.data;
-      usageRows.value = d.rows || [];
-      usageTotals.req = d.total_req || 0;
-      usageTotals.tok = d.total_tok || 0;
-      usageTotals.cost = d.total_cost || 0;
-    }
-  } catch {
-    ElMessage.error('统计加载失败');
-  } finally {
-    usageLoading.value = false;
-  }
-}
 
 // ---------- 总开关 ----------
 const config = reactive<{ enabled: boolean }>({ enabled: false });
@@ -2297,164 +2038,13 @@ async function doImport() {
   importing.value = false;
 }
 
-const route = reactive({
-  strategy: 'manual',
-  scene_strategy: {} as Record<string, string>,
-  prefer_domestic: false,
-  fallback: true,
-  max_fallback: 1,
-});
-const routeSaving = ref(false);
-const routeHint = ref('');
-
-async function loadRoute() {
-  try {
-    const res = await adminApi.getAiRoute();
-    const cfg = res.data.data?.config;
-    if (cfg) {
-      route.strategy = cfg.strategy;
-      route.scene_strategy = cfg.scene_strategy || {};
-      route.prefer_domestic = !!cfg.prefer_domestic;
-      route.fallback = !!cfg.fallback;
-      route.max_fallback = cfg.max_fallback || 1;
-    }
-    const scenes = res.data.data?.preview?.scenes || {};
-    routeHint.value = Object.entries(scenes).map(([k, v]) => `${k}=${v}`).join(' · ');
-  } catch { /* 策略不可用不阻断模型管理 */ }
-}
-
-async function saveRoute() {
-  routeSaving.value = true;
-  try {
-    await adminApi.updateAiRoute({ ...route });
-    ElMessage.success('路由策略已保存并即时生效');
-    await loadRoute();
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '保存失败');
-  } finally {
-    routeSaving.value = false;
-  }
-}
-
 onMounted(() => {
   loadConfig();
   loadModels();
   loadPresets();
-  loadRoute();
-  loadVendors();
-  loadMatrix();
   loadCategoryPrices();
   loadRate();
-  // 直接落在 ?tab=stats 时先把统计拉回来，否则会看到空表
-  if (level1.value === 'stats') loadUsageStats();
-  // 渠道花费：自动加载 + 定时刷新（不依赖手动点击）
-  loadChannelSpend();
-  spendTimer = window.setInterval(loadChannelSpend, 60_000);
 });
-
-onBeforeUnmount(() => {
-  if (spendTimer !== undefined) window.clearInterval(spendTimer);
-});
-
-
-// ---------- 厂商管理 ----------
-const vendors = ref<AiVendor[]>([]);
-const vendorLoading = ref(false);
-const vendorDialog = ref(false);
-const vendorSaving = ref(false);
-const vendorEditing = ref<AiVendor | null>(null);
-const vendorForm = reactive({ name: '', prefix: '', sort_order: 0, enabled: true });
-const enabledVendorCount = computed(() => vendors.value.filter((v) => v.enabled).length);
-
-async function loadVendors() {
-  vendorLoading.value = true;
-  try {
-    const res = await aiApi.listAiVendors();
-    if (res.data.code === 0) vendors.value = res.data.data.list || [];
-  } catch { /* ignore */ }
-  vendorLoading.value = false;
-}
-
-async function toggleVendor(row: AiVendor) {
-  try {
-    const res = await aiApi.updateAiVendor(row.id, { name: row.name, sort_order: row.sort_order, enabled: row.enabled, prefix: row.prefix });
-    if (res.data.code !== 0) row.enabled = !row.enabled;
-  } catch {
-    row.enabled = !row.enabled;
-    ElMessage.error('操作失败');
-  }
-}
-
-function openVendorCreate() {
-  vendorEditing.value = null;
-  Object.assign(vendorForm, { name: '', prefix: '', sort_order: vendors.value.length + 1, enabled: true });
-  vendorDialog.value = true;
-}
-
-function openVendorEdit(row: AiVendor) {
-  vendorEditing.value = row;
-  Object.assign(vendorForm, { name: row.name, prefix: row.prefix, sort_order: row.sort_order, enabled: row.enabled });
-  vendorDialog.value = true;
-}
-
-async function saveVendor() {
-  if (!vendorForm.name.trim() || !vendorForm.prefix.trim()) {
-    ElMessage.warning('厂商名与 ID 前缀均为必填');
-    return;
-  }
-  vendorSaving.value = true;
-  try {
-    const payload = {
-      name: vendorForm.name.trim(),
-      prefix: vendorForm.prefix.trim(),
-      sort_order: vendorForm.sort_order,
-      enabled: vendorForm.enabled,
-    };
-    const res = vendorEditing.value
-      ? await aiApi.updateAiVendor(vendorEditing.value.id, payload)
-      : await aiApi.createAiVendor(payload);
-    if (res.data.code === 0) {
-      ElMessage.success('已保存');
-      vendorDialog.value = false;
-      await loadVendors();
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '保存失败');
-  }
-  vendorSaving.value = false;
-}
-
-async function removeVendor(row: AiVendor) {
-  if (row.models > 0) {
-    ElMessage.warning(`仍有 ${row.models} 个模型属于「${row.name}」，请先改走其他厂商`);
-    return;
-  }
-  try {
-    await ElMessageBox.confirm(`删除厂商「${row.name}」？`, '删除确认', { type: 'warning' });
-  } catch { return; }
-  try {
-    const res = await aiApi.deleteAiVendor(row.id);
-    if (res.data.code === 0) {
-      ElMessage.success('已删除');
-      await loadVendors();
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '删除失败');
-  }
-}
-
-// ---------- 厂商版本矩阵（管理端专用，含 newest 标记） ----------
-const matrix = ref<AiVendorMatrixEntry[]>([]);
-const matrixLoading = ref(false);
-
-async function loadMatrix() {
-  matrixLoading.value = true;
-  try {
-    const res = await aiApi.getVendorMatrix();
-    if (res.data.code === 0) matrix.value = res.data.data.vendors || [];
-  } catch { /* ignore */ }
-  matrixLoading.value = false;
-}
 
 // ---------- 聚合分类定价（chat/image/video 默认单价） ----------
 const categoryPrices = ref<(AiCategoryPrice & { _saving?: boolean })[]>([]);
@@ -2567,26 +2157,6 @@ async function saveCategoryPrice(p: AiCategoryPrice & { _saving?: boolean }) {
 .free-desc { margin: 0; font-size: 0.8rem; line-height: 1.7; color: var(--text-light, #64748b); flex: 1; }
 .free-desc code { padding: 1px 4px; border-radius: 4px; background: rgba(15, 23, 42, 0.06); }
 
-/* 统计顶部汇总 */
-.stats-sum {
-  display: flex; flex-wrap: wrap; gap: 18px;
-  margin: 4px 0 12px; font-size: 0.82rem; color: var(--text-light, #64748b);
-}
-.stats-sum b { color: var(--text-main, #1e293b); font-variant-numeric: tabular-nums; font-size: 0.95rem; }
-.stat-bad { color: var(--el-color-danger, #f56c6c); font-weight: 600; }
-/* 渠道花费自动监控 */
-.spend-panel :deep(.el-collapse-item__header) { height: auto; min-height: 42px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.spend-sum { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 12px; font-size: 0.8rem; color: var(--text-light, #888); }
-.spend-sum b { color: var(--text-main, #1e293b); font-variant-numeric: tabular-nums; }
-.spend-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.spend-inline { font-size: 0.78rem; color: var(--text-light, #888); white-space: nowrap; }
-.spend-inline b { color: var(--text-main, #1e293b); font-variant-numeric: tabular-nums; }
-.spend-sub { margin: 14px 0 8px; font-size: 0.86rem; }
-@media (max-width: 768px) {
-  .spend-inline { white-space: normal; }
-  .spend-sum { gap: 10px; }
-}
-
 .hint-text { color: var(--text-light, #666); font-size: 0.85rem; margin-bottom: 12px; line-height: 1.6; }
 .enable-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px; font-weight: 600; }
 .table-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -2609,18 +2179,6 @@ async function saveCategoryPrice(p: AiCategoryPrice & { _saving?: boolean }) {
 [data-theme="dark"] .admin-page { background: #0f172a; }
 
 /* 厂商版本矩阵 */
-.matrix-wrap { display: flex; flex-direction: column; gap: 12px; }
-.matrix-vendor { border: 1px solid var(--border-color, #ebeef5); border-radius: 10px; padding: 10px 14px; background: var(--bg-card, #fff); }
-.matrix-vendor-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.matrix-prefix { background: var(--el-fill-color-light, #f4f4f5); border-radius: 4px; padding: 1px 6px; font-size: 0.78rem; color: var(--text-light, #888); }
-.matrix-version { padding: 6px 0; border-top: 1px dashed var(--border-color, #eee); }
-.matrix-version:first-of-type { border-top: none; }
-.matrix-version-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.matrix-version-tag { font-family: Consolas, 'Courier New', monospace; font-weight: 600; color: var(--text-main, #333); }
-.matrix-subs { display: flex; flex-wrap: wrap; gap: 6px; }
-.matrix-sub { font-size: 0.78rem; padding: 2px 8px; border-radius: 12px; background: var(--el-fill-color-light, #f4f4f5); color: var(--text-light, #888); }
-.matrix-sub-newest { background: var(--gradient-success, #67c23a); color: #fff; font-weight: 600; }
-.matrix-sub-newest em { font-style: normal; margin-left: 2px; }
 
 /* 聚合分类定价 */
 .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
