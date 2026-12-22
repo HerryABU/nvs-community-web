@@ -89,8 +89,8 @@
         <section class="vd-comments">
           <h2>{{ post.comment_count }} 条评论</h2>
           <div class="vd-input">
-            <el-input v-model="commentInput" placeholder="发一条友善的评论…" @keyup.enter="submitComment" />
-            <el-button type="primary" @click="submitComment">发送</el-button>
+            <el-input v-model="commentInput" placeholder="发一条友善的评论…" :disabled="submittingComment" @keyup.enter="submitComment" />
+            <el-button type="primary" :loading="submittingComment" :disabled="!commentInput.trim()" @click="submitComment">发送</el-button>
           </div>
           <div v-for="c in comments" :key="c.id" class="vd-comment">
             <el-avatar :size="30" :src="mediaUrl(c.avatar_url)">{{ (c.author_name || '?')[0] }}</el-avatar>
@@ -301,13 +301,26 @@ async function toggleCommentLike(c: FeedComment) {
   }
 }
 
+const submittingComment = ref(false);
+
 async function submitComment() {
   if (!post.value || !commentInput.value.trim()) return;
   if (!myId.value) return ElMessage.warning('请先登录');
-  await feedApi.addComment(post.value.id, commentInput.value.trim());
-  commentInput.value = '';
-  post.value.comment_count++;
-  await loadComments(post.value.id);
+  if (submittingComment.value) return; // 防重复提交
+  submittingComment.value = true;
+  const text = commentInput.value.trim();
+  try {
+    await feedApi.addComment(post.value.id, text);
+    commentInput.value = '';
+    post.value.comment_count++;
+    await loadComments(post.value.id);
+    ElMessage.success('评论已发布');
+  } catch (e: any) {
+    // 失败时保留输入内容，用户不必重新打字
+    ElMessage.error(e?.response?.data?.message || '评论发布失败，请重试');
+  } finally {
+    submittingComment.value = false;
+  }
 }
 
 watch(
