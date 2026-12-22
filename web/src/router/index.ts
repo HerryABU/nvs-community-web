@@ -569,6 +569,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/admin/vip-applications',
+      name: 'admin-vip-applications',
+      component: () => import('@/views/admin/business/AdminVipApplications.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/admin/ai-cost',
       name: 'admin-ai-cost',
       component: () => import('@/views/admin/ai/AdminAiCost.vue'),

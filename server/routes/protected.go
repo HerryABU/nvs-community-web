@@ -452,6 +452,7 @@ func registerProtected(r *gin.Engine) {
 		protected.GET("/forums/:id/mutes", forum.ListForumMutes) // 论坛禁言列表（创建者/管理员）
 		// VIP & 导入导出
 		protected.POST("/author/apply-vip", adminsite.ApplyVip)
+		protected.GET("/author/vip-application", adminsite.MyVipApplication)
 		protected.POST("/novels/import/preview", data.ImportPreview)
 		protected.POST("/novels/import", data.ImportNovel)
 		protected.POST("/novels/import/batch", data.ImportBatch)

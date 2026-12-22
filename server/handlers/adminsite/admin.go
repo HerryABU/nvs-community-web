@@ -15,73 +15,11 @@ import (
 	"github.com/gin-gonic/gin"
 	ai "nvs-server/models/ai"
 	aiops "nvs-server/models/aiops"
-	platform "nvs-server/models/platform"
 	quota "nvs-server/models/quota"
 	search "nvs-server/models/search"
 	"nvs-server/models/security"
 	social "nvs-server/models/social"
 )
-
-// ============ VIP 系统 ============
-
-// POST /api/author/apply-vip — 申请成为 VIP 作者
-func ApplyVip(c *gin.Context) {
-	// 检查 VIP 功能是否被站长关闭
-	if !models.IsVipEnabled() {
-		infra.Forbidden(c, "VIP 付费功能暂未开放")
-		return
-	}
-
-	userID := hctx.CurrentUserID(c)
-
-	user, err := models.GetUserByID(userID)
-	if err != nil || (user.Role != "author" && user.Role != "vip_author") {
-		infra.Forbidden(c, "需要先成为认证作者")
-		return
-	}
-
-	var req struct {
-		Reason string `json:"reason"`
-	}
-	c.ShouldBindJSON(&req)
-
-	app := &platform.VipApplication{UserID: userID, Reason: req.Reason}
-	models.DB.Where("user_id = ? AND status = ?", userID, "pending").FirstOrCreate(app)
-
-	infra.Success(c, app)
-}
-
-// GET /api/admin/vip-applications — 查看 VIP 申请列表
-func ListVipApplications(c *gin.Context) {
-	if !admincommon.EnsureAdmin(c) {
-		return
-	}
-	var apps []platform.VipApplication
-	models.DB.Preload("User").Order("created_at DESC").Find(&apps)
-	infra.Success(c, apps)
-}
-
-// POST /api/admin/vip-applications/:id/approve
-func ApproveVip(c *gin.Context) {
-	if !admincommon.EnsureAdmin(c) {
-		return
-	}
-	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
-
-	now := time.Now()
-	if err := models.DB.Model(&platform.VipApplication{}).Where("id = ?", id).Updates(map[string]interface{}{
-		"status": "approved", "reviewed_at": now,
-	}).Error; err != nil {
-		infra.InternalError(c, "操作失败")
-		return
-	}
-
-	var app platform.VipApplication
-	models.DB.First(&app, id)
-	models.DB.Model(&models.User{}).Where("id = ?", app.UserID).Update("role", "vip_author")
-
-	infra.Success(c, gin.H{"message": "已批准"})
-}
 
 // ============ 站长面板 ============
 
@@ -583,52 +521,6 @@ func computeClientBreakdown(days int) gin.H {
 		"browser": browserDist,
 		"device":  deviceDist,
 	}
-}
-
-// ============ 财务 ============
-
-// POST /api/author/withdraw — 申请提现
-func RequestWithdraw(c *gin.Context) {
-	userID := hctx.CurrentUserID(c)
-	var req struct {
-		Amount  float64 `json:"amount" binding:"required"`
-		Method  string  `json:"method"`
-		Account string  `json:"account"`
-	}
-	if err := c.ShouldBindJSON(&req); err != nil || req.Amount <= 0 {
-		infra.BadRequest(c, "请求有误，请检查后重试")
-		return
-	}
-
-	wr := &platform.WithdrawalRequest{UserID: userID, Amount: req.Amount, Method: req.Method, Account: req.Account}
-	models.DB.Create(wr)
-	infra.Success(c, wr)
-}
-
-// GET /api/author/earnings — 我的收益
-func GetEarnings(c *gin.Context) {
-	userID := hctx.CurrentUserID(c)
-	var total float64
-	models.DB.Model(&platform.EarningsRecord{}).Where("user_id = ?", userID).Select("COALESCE(SUM(amount),0)").Scan(&total)
-	infra.Success(c, gin.H{"total_earnings": total})
-}
-
-// GET /api/admin/finance — 财务总览
-func GetFinanceOverview(c *gin.Context) {
-	if !admincommon.EnsureAdmin(c) {
-		return
-	}
-	var totalTips float64
-	models.DB.Model(&platform.EarningsRecord{}).Select("COALESCE(SUM(amount),0)").Scan(&totalTips)
-
-	var userCount int64
-	models.DB.Model(&models.User{}).Count(&userCount)
-
-	infra.Success(c, gin.H{
-		"total_earnings": totalTips,
-		"platform_fee":   totalTips * 0.10,
-		"user_count":     userCount,
-	})
 }
 
 // ============ 辅助 ============

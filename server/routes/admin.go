@@ -89,6 +89,9 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.POST("/users/:id/revoke-police", adminsite.AdminRevokePolice)     // 撤销警方权限（回退 reader）
 		adminGrp.GET("/vip-applications", adminsite.ListVipApplications)
 		adminGrp.POST("/vip-applications/:id/approve", adminsite.ApproveVip)
+		adminGrp.POST("/vip-applications/:id/reject", adminsite.RejectVip)
+		adminGrp.GET("/withdrawals", adminsite.ListWithdrawals)
+		adminGrp.POST("/withdrawals/:id/review", adminsite.ReviewWithdrawal)
 		adminGrp.GET("/reports", admingov.ListReports)
 		adminGrp.POST("/reports/:id/handle", admingov.HandleReport)
 		// 内容处置申诉复核

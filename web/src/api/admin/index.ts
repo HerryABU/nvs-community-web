@@ -225,12 +225,21 @@ export const adminApi = {
     return api.get('/police/export', { responseType: 'blob' });
   },
 
-  // VIP 申请
+  // VIP 申请与作者收益/提现审核
   getVipApplications() {
     return api.get('/admin/vip-applications');
   },
   approveVip(id: number) {
     return api.post(`/admin/vip-applications/${id}/approve`);
+  },
+  rejectVip(id: number) {
+    return api.post(`/admin/vip-applications/${id}/reject`);
+  },
+  getWithdrawals() {
+    return api.get('/admin/withdrawals');
+  },
+  reviewWithdrawal(id: number, action: 'approve' | 'paid' | 'reject') {
+    return api.post(`/admin/withdrawals/${id}/review`, { action });
   },
 
   // 举报
