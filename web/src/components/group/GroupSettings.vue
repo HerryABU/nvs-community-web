@@ -83,7 +83,7 @@
 
       <div v-if="isOwner" class="gs-danger">
         <span>解散群组（软删除，可审计追溯）</span>
-        <el-button size="small" type="danger" plain @click="dissolve">解散群组</el-button>
+        <el-button size="small" type="danger" plain :loading="dissolving" @click="dissolve">解散群组</el-button>
       </div>
     </el-card>
 
@@ -123,6 +123,7 @@ const form = reactive({
   ai_agent_id: props.group.ai_agent_id || undefined,
 });
 const saving = ref(false);
+const dissolving = ref(false);
 const agents = ref<AiAgent[]>([]);
 const inviteCode = ref(props.group.invite_code || '');
 
@@ -193,12 +194,15 @@ async function dissolve() {
       type: 'warning', confirmButtonText: '确认解散', cancelButtonText: '取消',
     });
   } catch { return; }
+  dissolving.value = true;
   try {
     await groupApi.dissolve(props.group.id);
     ElMessage.success('群组已解散');
     router.push('/groups');
   } catch (e: any) {
     ElMessage.error(e?.response?.data?.message || '解散失败');
+  } finally {
+    dissolving.value = false;
   }
 }
 
