@@ -3,8 +3,11 @@
     <!-- 接口异常常驻提示：本页没有 AdminHeader，靠这一行拿到全局错误反馈 -->
     <AdminApiAlert />
     <div class="hp-head">
-      <h2>蜜罐与日志记录</h2>
-      <span class="hp-sub">等级由站长控制；日志记录字段可勾选——关掉的字段不落库。</span>
+      <div>
+        <h2>蜜罐与日志记录</h2>
+        <span class="hp-sub">等级由站长控制；日志记录字段可勾选——关掉的字段不落库。</span>
+      </div>
+      <el-button size="small" :loading="opsLoading" @click="openOps">运维信息</el-button>
     </div>
 
     <!-- 概览 -->
@@ -478,38 +481,39 @@
       </div>
     </el-drawer>
 
-    <!-- 运维信息：归档 / 封禁 / 独立库状态（后端接口早已存在，此处补入口） -->
-    <el-card class="hp-section">
-      <template #header>
-        <div class="hp-section-head">
-          <span>运维信息</span>
-          <el-button size="small" :loading="opsLoading" @click="loadOps">刷新</el-button>
-        </div>
-      </template>
-      <el-descriptions :column="1" size="small" border class="hp-ops-db">
-        <el-descriptions-item label="蜜罐库">
-          <el-tag :type="dbInfo.isolated ? 'success' : 'warning'" size="small">
-            {{ dbInfo.isolated ? '独立库（与主库物理隔离）' : '内嵌主库' }}
-          </el-tag>
-          <span class="hp-tip">{{ dbInfo.path || '—' }}</span>
-        </el-descriptions-item>
-        <el-descriptions-item label="归档目录">{{ archiveHint }}</el-descriptions-item>
-      </el-descriptions>
-      <h4 class="hp-ops-sub">冷归档（{{ archives.length }}）</h4>
-      <el-table :data="archives" size="small" max-height="220">
-        <el-table-column prop="name" label="文件" min-width="220" show-overflow-tooltip />
-        <el-table-column prop="size" label="大小 (字节)" width="130" />
-        <el-table-column prop="created_at" label="归档时间" width="180" />
-        <template #empty><el-empty description="暂无归档（超期事件清理后生成）" :image-size="50" /></template>
-      </el-table>
-      <h4 class="hp-ops-sub">当前封禁 IP（{{ bannedList.length }}）</h4>
-      <div class="hp-ban-list">
-        <el-tag v-for="(mins, ip) in bannedList" :key="ip" closable type="danger" size="small" @close="unbanIp(ip)">
-          {{ ip }} · {{ mins }}
-        </el-tag>
-        <span v-if="!bannedList.length" class="hp-tip">暂无封禁</span>
+    <!-- 运维信息抽屉：归档/封禁/独立库状态按需展开，不占主页面 -->
+    <el-drawer v-model="opsDrawer" title="蜜罐运维信息" size="min(540px, 94vw)">
+      <div class="ops-drawer-body">
+        <el-descriptions :column="1" size="small" border>
+          <el-descriptions-item label="蜜罐库">
+            <el-tag :type="dbInfo.isolated ? 'success' : 'warning'" size="small">
+              {{ dbInfo.isolated ? '独立库（与主库物理隔离）' : '内嵌主库' }}
+            </el-tag>
+            <span class="hp-tip">{{ dbInfo.path || '—' }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="归档目录">{{ archiveHint || '—' }}</el-descriptions-item>
+        </el-descriptions>
+        <el-collapse v-model="opsGroups" class="ops-collapse">
+          <el-collapse-item name="archives" :title="`冷归档（${archives.length}）`">
+            <el-table :data="archives" size="small" max-height="240">
+              <el-table-column prop="name" label="文件" min-width="180" show-overflow-tooltip />
+              <el-table-column prop="size" label="大小 (字节)" width="120" />
+              <el-table-column prop="created_at" label="归档时间" width="170" />
+              <template #empty><el-empty description="暂无归档（超期事件清理后生成）" :image-size="50" /></template>
+            </el-table>
+          </el-collapse-item>
+          <el-collapse-item name="bans" :title="`当前封禁 IP（${Object.keys(bannedList).length}）`">
+            <div class="hp-ban-list">
+              <el-tag v-for="(mins, ip) in bannedList" :key="ip" closable type="danger" size="small" @close="unbanIp(ip)">
+                {{ ip }} · {{ mins }}
+              </el-tag>
+              <span v-if="!Object.keys(bannedList).length" class="hp-tip">暂无封禁</span>
+            </div>
+          </el-collapse-item>
+        </el-collapse>
+        <el-button size="small" :loading="opsLoading" @click="loadOps" style="margin-top:14px">刷新数据</el-button>
       </div>
-    </el-card>
+    </el-drawer>
   </div>
 </template>
 
@@ -547,6 +551,8 @@ const applying = ref(false);
 const sqli = ref<any>(null);
 const tls = ref<any>(null);
 const opsLoading = ref(false);
+const opsDrawer = ref(false);
+const opsGroups = ref<string[]>(['archives']);
 const archives = ref<any[]>([]);
 const archiveHint = ref('');
 const dbInfo = ref<{ isolated: boolean; path: string }>({ isolated: false, path: '' });
@@ -685,6 +691,11 @@ async function load() {
   } finally {
     loading.value = false;
   }
+}
+
+function openOps() {
+  opsDrawer.value = true;
+  loadOps();
 }
 
 async function loadOps() {
@@ -856,8 +867,8 @@ onMounted(async () => {
 .hp-label { font-size: 0.78rem; color: var(--text-muted); }
 .hp-section { margin-bottom: 14px; }
 .hp-section-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.hp-ops-db { margin-bottom: 12px; }
-.hp-ops-sub { margin: 12px 0 8px; font-size: 0.9rem; }
+.ops-drawer-body { display: flex; flex-direction: column; }
+.ops-collapse { margin-top: 16px; }
 .hp-ban-list { display: flex; gap: 6px; flex-wrap: wrap; }
 .hp-filters { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .hp-tip { font-size: 0.75rem; color: var(--text-muted); margin-left: 8px; }

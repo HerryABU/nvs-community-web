@@ -4,7 +4,10 @@
       <template #header>
         <div class="us-head">
           <div class="us-title">自托管用量与空间隔离</div>
-          <el-button size="small" :loading="loading" @click="load()">刷新</el-button>
+          <div class="us-head-actions">
+            <el-button size="small" :loading="loading" @click="load()">刷新</el-button>
+            <el-button size="small" @click="metricsDrawer = true">引擎指标</el-button>
+          </div>
         </div>
       </template>
       <el-alert type="info" :closable="false" show-icon class="us-notice">
@@ -37,15 +40,6 @@
     </el-card>
 
     <el-card shadow="never" class="us-iso">
-      <template #header><div class="us-title">隔离引擎指标</div></template>
-      <el-table :data="isoMetrics" stripe size="small" max-height="220">
-        <el-table-column prop="name" label="指标" min-width="180" />
-        <el-table-column prop="value" label="值" min-width="160" />
-        <template #empty><el-empty description="暂无隔离指标（隔离引擎未启用或无采样）" :image-size="50" /></template>
-      </el-table>
-    </el-card>
-
-    <el-card shadow="never" class="us-iso">
       <template #header><div class="us-title">空间隔离自检</div></template>
       <el-alert v-if="!issues.length" type="success" :closable="false" show-icon title="没有发现项目之间越权访问的问题" />
       <el-table v-else :data="issues" stripe size="small">
@@ -57,6 +51,14 @@
         </el-table-column>
       </el-table>
     </el-card>
+
+    <el-drawer v-model="metricsDrawer" title="隔离引擎指标" size="min(460px, 94vw)">
+      <el-table :data="isoMetrics" stripe size="small">
+        <el-table-column prop="name" label="指标" min-width="180" />
+        <el-table-column prop="value" label="值" min-width="160" />
+        <template #empty><el-empty description="暂无隔离指标（隔离引擎未启用或无采样）" :image-size="50" /></template>
+      </el-table>
+    </el-drawer>
   </div>
 </template>
 
@@ -71,6 +73,7 @@ const loading = ref(false);
 const usage = ref<UsageRow[]>([]);
 const issues = ref<IsolationIssue[]>([]);
 const isoMetrics = ref<Record<string, any>[]>([]);
+const metricsDrawer = ref(false);
 const mb = (n: number) => ((Number(n) || 0) / 1048576).toFixed(2);
 
 // 汇总统计：一眼看清整体规模，不必逐行心算。
@@ -114,6 +117,7 @@ onMounted(load);
 <style scoped>
 .us-wrap { padding: 16px; }
 .us-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.us-head-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .us-title { font-size: 18px; font-weight: 700; }
 .us-notice { margin-bottom: 12px; }
 .us-stats { margin-bottom: 14px; }
