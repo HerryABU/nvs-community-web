@@ -5,6 +5,12 @@
         <el-option v-for="b in books" :key="b.id" :label="`${b.title}（v${b.version}）`" :value="b.id" />
       </el-select>
       <el-button size="small" type="primary" @click="createBook">新建世界书</el-button>
+      <el-button size="small" :disabled="!book" @click="openBookEdit()">编辑世界书</el-button>
+      <el-popconfirm v-if="book" title="删除该世界书？条目将一并隐藏，操作可追溯。" @confirm="removeBook">
+        <template #reference>
+          <el-button size="small" type="danger" plain :disabled="!book">删除世界书</el-button>
+        </template>
+      </el-popconfirm>
       <el-button size="small" :disabled="!bookId" @click="openEntry()">新建条目</el-button>
       <span class="wbm-tip">设定按键触发注入（酒馆 Lorebook 玩法）：对话里出现触发词才进提示词</span>
     </div>
@@ -77,6 +83,28 @@
       <template #footer>
         <el-button @click="dlg = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="saveEntry">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 编辑已有世界书：标题 / 简介 / 可见性 -->
+    <el-dialog v-model="editBookDlg" title="编辑世界书" width="480px">
+      <el-form label-width="86px" size="default">
+        <el-form-item label="世界标题">
+          <el-input v-model="editBookForm.title" maxlength="128" />
+        </el-form-item>
+        <el-form-item label="简介">
+          <el-input v-model="editBookForm.summary" type="textarea" :rows="3" maxlength="500" placeholder="可选：一句话设定说明" />
+        </el-form-item>
+        <el-form-item label="可见性">
+          <el-radio-group v-model="editBookForm.visibility">
+            <el-radio-button value="private">私有</el-radio-button>
+            <el-radio-button value="public">公开（需审核）</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editBookDlg = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="saveBookEdit">保存</el-button>
       </template>
     </el-dialog>
 
@@ -236,6 +264,55 @@ async function removeEntry(e: OcWorldEntry) {
     await loadEntries();
   } catch (err: any) {
     ElMessage.error(err?.response?.data?.message || '删除失败');
+  }
+}
+
+const editBookDlg = ref(false);
+const editBookForm = reactive({ title: '', summary: '', visibility: 'private' });
+
+function openBookEdit() {
+  if (!book.value) return;
+  editBookForm.title = book.value.title || '';
+  editBookForm.summary = book.value.summary || '';
+  editBookForm.visibility = book.value.visibility === 'public' ? 'public' : 'private';
+  editBookDlg.value = true;
+}
+
+async function saveBookEdit() {
+  if (!bookId.value) return;
+  if (!editBookForm.title.trim()) { ElMessage.warning('请填写世界标题'); return; }
+  saving.value = true;
+  try {
+    await ocApi.updateBook(bookId.value, {
+      title: editBookForm.title.trim(),
+      summary: editBookForm.summary,
+      visibility: editBookForm.visibility,
+    });
+    editBookDlg.value = false;
+    ElMessage.success('世界书已保存');
+    await loadBooks();
+    book.value = books.value.find((b) => b.id === bookId.value) || book.value;
+    await loadEntries();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '保存失败');
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function removeBook() {
+  if (!bookId.value) return;
+  try {
+    await ocApi.deleteBook(bookId.value);
+    ElMessage.success('已删除世界书');
+    const removed = bookId.value;
+    bookId.value = 0;
+    book.value = null;
+    entries.value = [];
+    books.value = books.value.filter((b) => b.id !== removed);
+    await loadBooks();
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '删除失败');
   }
 }
 
