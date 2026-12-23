@@ -1,0 +1,159 @@
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.editor-header h1 {
+  font-size: 1.5rem;
+  color: var(--primary-color);
+}
+
+.header-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.editor-section {
+  margin-bottom: 24px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.section-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.chapter-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-color, #eee);
+}
+
+.chapter-item:last-child {
+  border-bottom: none;
+}
+
+.ch-num {
+  color: var(--text-light);
+  min-width: 80px;
+}
+
+.ch-title {
+  flex: 1;
+  font-weight: 500;
+}
+
+.ch-words {
+  color: var(--text-light);
+  font-size: 0.85rem;
+  margin-right: 16px;
+}
+
+/* 导入预览 */
+.import-preview {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.import-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color, #eee);
+}
+
+.import-rule-hint {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--text-light, #999);
+}
+
+.import-chapter-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.import-chapter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color, #eee);
+}
+
+.import-ch-num {
+  font-weight: 600;
+  min-width: 28px;
+  color: var(--primary-color);
+  text-align: center;
+}
+
+.import-ch-words {
+  font-size: 0.8rem;
+  color: var(--text-light, #999);  white-space: nowrap;
+}
+
+/* ====== 移动端作品编辑器适配 ====== */
+@media (max-width: 768px) {
+  .editor-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .editor-header h1 {
+    font-size: 1.25rem;
+  }
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  /* 表单栅格单列 */
+  .editor-section .el-row > .el-col {
+    width: 100% !important;
+    flex: 0 0 100% !important;
+    margin-bottom: 6px;
+  }
+  .section-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .section-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .section-actions .el-button {
+    flex: 1;
+    margin-left: 0 !important;
+  }
+  /* 章节行：压缩为可换行布局 */
+  .chapter-item {
+    flex-wrap: wrap;
+    padding: 10px 0;
+  }
+  .ch-num {
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+  .ch-words {
+    margin-right: auto;
+  }
+  .ch-title {
+    order: 3;
+    width: 100%;
+    flex: none;
+    padding-left: 0;
+  }
+  /* 导入预览列表横滚 */
+  .import-chapter-list {
+    max-height: 260px;
+  }
+}
