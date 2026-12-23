@@ -113,7 +113,7 @@ func SetupInstall(c *gin.Context) {
 
 	// 1. 校验一次性安装密钥（严防死守）
 	if !config.VerifySetupKey(req.SetupKey) {
-		infra.Forbidden(c, "安装密钥错误，请查看服务器控制台输出的安装密钥")
+		infra.Forbidden(c, "安装密钥错误：请复制当前服务控制台打印的完整密钥（勿含首尾空格）；若设置过 NVS_SETUP_KEY 或启动过多个实例，请核对当前实例")
 		return
 	}
 

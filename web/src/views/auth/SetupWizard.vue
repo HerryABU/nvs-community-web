@@ -239,7 +239,7 @@ async function doInstall() {
   installing.value = true;
   try {
     const payload = {
-      setup_key: form.setup_key,
+      setup_key: form.setup_key.trim(),
       database: {
         driver: form.database.driver,
         host: form.database.driver === 'mysql' ? form.database.host : '',

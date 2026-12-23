@@ -2,8 +2,12 @@ package config
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
+	"log"
 	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -20,6 +24,7 @@ import (
 
 const (
 	setupKeyFile = "data/.setup_key"
+	setupKeyEnv  = "NVS_SETUP_KEY"
 )
 
 // 缓存安装状态（进程内只读一次磁盘，安装完成时原子置位）
@@ -36,27 +41,61 @@ func IsInstalled() bool {
 	return installedState.Load()
 }
 
-// GetOrCreateSetupKey 获取或生成一次性安装密钥（写入 data/.setup_key）
+// GetOrCreateSetupKey 获取或生成一次性安装密钥（写入 data/.setup_key）。
+// 支持 NVS_SETUP_KEY 环境变量覆盖（新应用/容器部署可预置，免手动复制控制台输出）。
+// 返回规范化（去首尾空白）的密钥，保证控制台打印值与校验值严格一致。
 func GetOrCreateSetupKey() string {
-	if b, err := os.ReadFile(setupKeyFile); err == nil && len(b) > 0 {
-		return string(b)
+	if env := normalizeSetupKey(os.Getenv(setupKeyEnv)); env != "" {
+		return env
+	}
+	if b, err := os.ReadFile(setupKeyFile); err == nil {
+		if key := normalizeSetupKey(string(b)); key != "" {
+			if key != string(b) {
+				_ = os.WriteFile(setupKeyFile, []byte(key), 0600)
+			}
+			return key
+		}
 	}
 	key := randomHex(32)
-	_ = os.MkdirAll("data", 0755)
-	_ = os.WriteFile(setupKeyFile, []byte(key), 0600)
+	if err := os.MkdirAll("data", 0755); err != nil {
+		log.Fatalf("无法创建 data 目录以保存安装密钥: %v", err)
+	}
+	if err := os.WriteFile(setupKeyFile, []byte(key), 0600); err != nil {
+		log.Fatalf("无法写入安装密钥文件 %s: %v", setupKeyFile, err)
+	}
 	return key
 }
 
-// VerifySetupKey 校验一次性安装密钥
+// SetupKeyPath 返回安装密钥文件的绝对路径，便于启动日志定位当前实例的工作目录。
+func SetupKeyPath() string {
+	if abs, err := filepath.Abs(setupKeyFile); err == nil {
+		return abs
+	}
+	return setupKeyFile
+}
+
+// VerifySetupKey 校验一次性安装密钥（忽略首尾空白/BOM，恒定时间比较防时序侧信道）
 func VerifySetupKey(key string) bool {
+	key = normalizeSetupKey(key)
 	if key == "" {
 		return false
 	}
-	b, err := os.ReadFile(setupKeyFile)
-	if err != nil {
+	expected := normalizeSetupKey(os.Getenv(setupKeyEnv))
+	if expected == "" {
+		b, err := os.ReadFile(setupKeyFile)
+		if err != nil {
+			return false
+		}
+		expected = normalizeSetupKey(string(b))
+	}
+	if expected == "" {
 		return false
 	}
-	return key == string(b)
+	return subtle.ConstantTimeCompare([]byte(key), []byte(expected)) == 1
+}
+
+func normalizeSetupKey(s string) string {
+	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(s), "\ufeff"))
 }
 
 // MarkInstalled 删除一次性安装密钥并置位安装状态（向导永久关闭）。

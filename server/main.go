@@ -115,7 +115,12 @@ func main() {
 		log.Println("========================================")
 		log.Println("  首次运行：进入建站向导模式（尚未连接数据库）")
 		log.Printf("  向导地址: http://localhost:%s/install", config.ServerPort)
-		log.Printf("  安装密钥（一次性，仅显示一次，切勿泄露）: %s", setupKey)
+		if os.Getenv("NVS_SETUP_KEY") != "" {
+			log.Println("  安装密钥: 已由环境变量 NVS_SETUP_KEY 指定（无需从控制台复制）")
+		} else {
+			log.Printf("  安装密钥（一次性，切勿泄露）: %s", setupKey)
+			log.Printf("  密钥文件: %s（若启动过多个实例，请使用当前窗口打印的密钥）", config.SetupKeyPath())
+		}
 		log.Println("========================================")
 	}
 
