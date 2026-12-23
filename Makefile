@@ -11,8 +11,8 @@
 #   make dist             构建前端并同步到 server/dist（embed 源）
 SHELL := /bin/bash
 GO ?= go
-# 只认 `var AppVersion` 那一行：version.go 的注释里出现过的版本号会盖掉真实值（曾经取到过 2.3.1）
-VERSION := $(shell grep -E '^var AppVersion' server/version/version.go | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+# 唯一版本源：server/version/VERSION（Go embed + Vite define + CI/Release 全读这一个文件）
+VERSION := $(shell tr -d ' \t\r\n' < server/version/VERSION)
 
 .PHONY: build build-gitvcs build-gm build-gm-cgo test test-embed test-gitvcs test-gm dist dist-check hooks check check-all gm-audit credential-age scan-secrets tidy-gm clean version
 
@@ -88,8 +88,9 @@ check-all: check dist dist-check
 # 打 tag 发布由 GitHub Actions 完成（.github/workflows/release.yml），本地只校验版本。
 # ⚠️ 逻辑在 scripts/check-version.sh（纯 bash + node，**不需要 make**）：
 #    本机若没有 make，直接 `bash scripts/check-version.sh`；
-#    改版本用 `bash scripts/check-version.sh --set x.y.z`（四处一起改，含 package-lock 的两个 root 字段，
-#    且不会碰依赖自己的 version —— 全文替换会改坏依赖树）。
+#    改版本只改唯一版本源 server/version/VERSION（或 `bash scripts/check-version.sh --set x.y.z` /
+#    `--bump patch|minor|major`），脚本自动同步 package.json、package-lock 两个 root 字段与 README 徽章，
+#    且不会碰依赖自己的 version —— 全文替换会改坏依赖树。
 version:
 	@bash scripts/check-version.sh
 

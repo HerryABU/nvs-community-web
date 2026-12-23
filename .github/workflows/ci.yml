@@ -95,8 +95,8 @@ jobs:
       - name: 未定义组件审计
         run: node scripts/audit-unresolved-components.mjs --strict
 
-      # 版本四处（version.go / package.json / package-lock / README 徽章）漂移是
-      # 打 tag 时才爆的老问题，提前到每次推送就挡；脚本本身不需要 make
+      # 唯一版本源 server/version/VERSION（Go embed + Vite define 都读它），
+      # npm 元数据与 README 徽章由 check-version.sh 同步并在此校验，避免打 tag 时才发现漂移
       - name: 版本一致性校验
         run: bash scripts/check-version.sh
 

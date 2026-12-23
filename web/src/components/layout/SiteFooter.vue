@@ -22,11 +22,9 @@ import { onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAppStore } from '@/stores/app';
 import SiteFiling from '@/components/site/SiteFiling.vue';
-// 版本号与 package.json 保持一致（单一来源，构建时注入），与后端 /api/health version 同步
-import pkg from '../../../package.json';
-
-// 站点页脚（176号令 第七条第一项：联网备案号自动展示 + 开源署名）
-const appVersion = pkg.version;
+// 版本号由 Vite 从唯一版本源 server/version/VERSION 编译期注入，
+// 与后端 //go:embed VERSION 及 /api/health 返回的版本严格一致。
+const appVersion = __NVS_VERSION__;
 const appStore = useAppStore();
 const { siteName } = storeToRefs(appStore);
 

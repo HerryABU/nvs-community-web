@@ -1,15 +1,18 @@
-// Package version 集中管理 NVS 版本号，供 handlers / main / 前端统一引用，
-// 避免各文件硬编码版本不一致。
+// Package version 集中管理 NVS 版本号，供 handlers / main / 前端统一引用。
 //
-// 可通过构建参数覆盖（示例中的版本号请勿写成真实值，脚本靠“取第一处版本号”解析，
-// 注释里出现具体版本会盖掉真实值）：
-//
-//	go build -ldflags "-X nvs-server/version.AppVersion=<版本>"
+// 唯一版本源：同目录 VERSION 文件（纯文本 x.y.z，编译期由 go:embed 内嵌）。
+// 改版本只需改 VERSION 并运行 `bash scripts/check-version.sh --set x.y.z`
+// 同步 npm 元数据与 README 徽章；后端与前端编译时都直接读这一个文件，
+// 无需手工修改 Go 源码或传 -ldflags。
 package version
 
+import (
+	_ "embed"
+	"strings"
+)
+
+//go:embed VERSION
+var rawVersion string
+
 // AppVersion 当前版本号（不带 v 前缀，展示时自行拼接）。
-// 保持与 README「版本更新记录」最新版本一致。
-//
-// ⚠️ 机器解析约定：本行必须是文件里**唯一**的 `var AppVersion = "x.y.z"`，
-// Makefile 与 GitHub Actions 都按 `^var AppVersion` 取版本，改这里就够。
-var AppVersion = "5.1.0"
+var AppVersion = strings.TrimSpace(rawVersion)

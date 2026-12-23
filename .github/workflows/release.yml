@@ -48,9 +48,9 @@ jobs:
           path: dist
           retention-days: 3
 
-      # 版本四处同步是硬约束（version.go / package.json / package-lock / README 徽章），
-      # 校验逻辑只有一份：scripts/check-version.sh（本地 `make version` 也调它，无 make 时可直接 bash 跑）。
-      # tag 与代码版本不一致直接失败，避免发出"版本号对不上"的包。
+      # 唯一版本源 server/version/VERSION（Go embed + Vite define 都读它）；
+      # npm 元数据与 README 徽章由 scripts/check-version.sh 同步并在此校验。
+      # tag 与版本不一致直接失败，避免发出"版本号对不上"的包。
       - name: 版本一致性
         id: ver
         run: |
@@ -60,7 +60,7 @@ jobs:
           else
             bash scripts/check-version.sh
           fi
-          CODE_VERSION=$(grep -E '^var AppVersion' server/version/version.go | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          CODE_VERSION=$(tr -d ' \t\r\n' < server/version/VERSION)
           echo "version=$CODE_VERSION" >> "$GITHUB_OUTPUT"
 
   # ─────────────────────────── 多平台二进制 ───────────────────────────

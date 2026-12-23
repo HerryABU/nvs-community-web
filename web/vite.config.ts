@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { resolve } from 'path';
+import { readFileSync } from 'fs';
 import AutoImport from 'unplugin-auto-import/vite';
 import Components from 'unplugin-vue-components/vite';
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers';
@@ -17,7 +18,17 @@ import { compression } from 'vite-plugin-compression2';
 // 那种场景显式开启：NVS_PRECOMPRESS=1 npm run build
 const PRE_COMPRESS = process.env.NVS_PRECOMPRESS === '1';
 
+// 唯一版本源：server/version/VERSION（与后端 //go:embed VERSION 同文件）。
+// 前端编译期注入，页脚与后端 /api/health 始终一致，不再依赖 package.json 的 version。
+const APP_VERSION = readFileSync(resolve(__dirname, '../server/version/VERSION'), 'utf8').trim();
+if (!/^\d+\.\d+\.\d+$/.test(APP_VERSION)) {
+  throw new Error(`server/version/VERSION 格式非法：${APP_VERSION}`);
+}
+
 export default defineConfig({
+  define: {
+    __NVS_VERSION__: JSON.stringify(APP_VERSION),
+  },
   plugins: [
     vue(),
     // 按需自动引入 Element Plus 组件与 API，避免全量注册导致主包臃肿
