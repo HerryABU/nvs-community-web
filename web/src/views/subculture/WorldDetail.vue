@@ -70,7 +70,7 @@
               <el-option v-for="c in chars" :key="c.id" :label="c.name" :value="c.id" />
             </el-select>
             <span class="wd-gtip">每张图可标注「这张图强调的外貌特征」，配合角色的样子与性格一起看。</span>
-            <el-button size="small" type="primary" plain :disabled="!chars.length" @click="openArt(chars[0])">
+            <el-button size="small" type="primary" plain :disabled="!chars.length" @click="artRef.open(chars[0])">
               ＋ 添加形象图
             </el-button>
           </div>
@@ -91,7 +91,7 @@
                   <span v-else>形象图 {{ artsOf(c.id).length }} 张</span>
                 </div>
               </div>
-              <el-button size="small" type="primary" plain @click="openArt(c)">＋ 添加</el-button>
+              <el-button size="small" type="primary" plain @click="artRef.open(c)">＋ 添加</el-button>
             </div>
 
             <div class="wd-traits">
@@ -123,8 +123,8 @@
                   <div v-if="a.traits" class="wd-art-x">{{ a.traits }}</div>
                   <div v-if="a.note" class="wd-art-n">{{ a.note }}</div>
                   <div class="wd-art-act">
-                    <el-button size="small" text @click="openArt(c, a)">编辑</el-button>
-                    <el-popconfirm title="删除这张形象图？" @confirm="removeArt(a)">
+                    <el-button size="small" text @click="artRef.open(c, a)">编辑</el-button>
+                    <el-popconfirm title="删除这张形象图？" @confirm="artRef.remove(a)">
                       <template #reference><el-button size="small" text type="danger">删除</el-button></template>
                     </el-popconfirm>
                   </div>
@@ -162,7 +162,7 @@
                   <b>{{ activeBook.title }}</b>
                   <span class="wd-bsub">条目 {{ entries.length }} · 分类覆盖 世界/势力/地点/规则/事件</span>
                   <span class="wd-grow" />
-                  <el-button size="small" type="primary" @click="openEntry()">＋ 新增条目</el-button>
+                  <el-button size="small" type="primary" @click="entryRef.open()">＋ 新增条目</el-button>
                 </div>
                 <el-table :data="entries" size="small" empty-text="还没有条目，先加「世界背景」这类常驻设定">
                   <el-table-column label="分类" width="86">
@@ -180,8 +180,8 @@
                   </el-table-column>
                   <el-table-column label="操作" width="128" align="right">
                     <template #default="{ row }">
-                      <el-button size="small" text @click="openEntry(row)">编辑</el-button>
-                      <el-popconfirm title="删除该条目？" @confirm="removeEntry(row)">
+                      <el-button size="small" text @click="entryRef.open(row)">编辑</el-button>
+                      <el-popconfirm title="删除该条目？" @confirm="entryRef.remove(row)">
                         <template #reference><el-button size="small" text type="danger">删除</el-button></template>
                       </el-popconfirm>
                     </template>
@@ -283,123 +283,10 @@
       </el-tabs>
     </template>
 
-    <!-- 形象图新增/编辑 -->
-    <el-dialog v-model="artDlg" :title="artForm.id ? '编辑形象图' : `给「${artChar?.name || ''}」添加形象图`" width="560px">
-      <el-form label-width="88px">
-        <el-form-item label="图片地址" required>
-          <el-input v-model="artForm.url" placeholder="/uploads/… 或 http(s) 图片链接" />
-        </el-form-item>
-        <el-form-item label="AI 生成">
-          <el-button size="small" :loading="artGen" @click="genArt">按角色的样子与性格生成一张</el-button>
-          <span class="wd-mute" style="margin-left: 8px">会填进上面的地址，可再改</span>
-        </el-form-item>
-        <el-row :gutter="12">
-          <el-col :span="12">
-            <el-form-item label="标题"><el-input v-model="artForm.title" maxlength="60" placeholder="如：夏日常服" /></el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="分类">
-              <el-select v-model="artForm.kind" style="width: 100%">
-                <el-option label="立绘" value="portrait" />
-                <el-option label="表情 / 半身" value="emote" />
-                <el-option label="设定参考（三视图/服饰）" value="ref" />
-                <el-option label="场景 / 同人" value="scene" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="强调特征">
-          <el-input v-model="artForm.traits" maxlength="240" placeholder="这张图重点呈现的外貌特征：银发、断角、左眼疤…" />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="artForm.note" type="textarea" :rows="2" maxlength="1000" placeholder="画师 / 授权 / 使用限制" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="artDlg = false">取消</el-button>
-        <el-button type="primary" :loading="artSaving" @click="saveArt">保存</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 世界书条目 -->
-    <el-dialog v-model="entryDlg" :title="entryForm.id ? '编辑条目' : '新增条目'" width="640px" top="7vh">
-      <el-form label-width="96px">
-        <el-row :gutter="12">
-          <el-col :span="10">
-            <el-form-item label="分类">
-              <el-select v-model="entryForm.kind" style="width: 100%">
-                <el-option label="世界背景" value="world" />
-                <el-option label="势力" value="faction" />
-                <el-option label="地点" value="place" />
-                <el-option label="规则" value="rule" />
-                <el-option label="事件" value="event" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="14">
-            <el-form-item label="常驻注入">
-              <el-switch v-model="entryForm.constant" />
-              <span class="wd-mute" style="margin-left: 8px">常驻=每次都进提示词（有固定开销）</span>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="触发词" required>
-          <el-input v-model="entryForm.key" placeholder="逗号分隔，如：铁堡,铁壁城" />
-        </el-form-item>
-        <el-form-item label="次触发词">
-          <el-input v-model="entryForm.secondary_keys" placeholder="可选：需与主触发词同时命中（逗号分隔）" />
-        </el-form-item>
-        <el-form-item label="内容" required>
-          <el-input v-model="entryForm.content" type="textarea" :rows="6" placeholder="命中触发词时才注入这段设定（省 token 的关键）" />
-        </el-form-item>
-        <el-row :gutter="12">
-          <el-col :span="8">
-            <el-form-item label="插入顺序"><el-input-number v-model="entryForm.insertion_order" :min="0" :max="9999" size="small" /></el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="优先级"><el-input-number v-model="entryForm.priority" :min="0" :max="100" size="small" /></el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item label="概率"><el-input-number v-model="entryForm.probability" :min="0" :max="100" size="small" /></el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <el-button @click="entryDlg = false">取消</el-button>
-        <el-button type="primary" :loading="entrySaving" @click="saveEntry">保存</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- 世界设置（头部快捷入口） -->
-    <el-dialog v-model="setDlg" title="编辑世界" width="560px">
-      <el-form label-width="88px">
-        <el-form-item label="名称"><el-input v-model="setForm.title" maxlength="60" /></el-form-item>
-        <el-form-item label="类别">
-          <el-select v-model="setForm.category" allow-create filterable placeholder="选择或输入" style="width: 100%">
-            <el-option v-for="c in CATEGORIES" :key="c" :label="c" :value="c" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="简介"><el-input v-model="setForm.summary" type="textarea" :rows="4" maxlength="2000" /></el-form-item>
-        <el-form-item label="封面 URL"><el-input v-model="setForm.cover_url" /></el-form-item>
-        <el-form-item label="可见性">
-          <el-radio-group v-model="setForm.visibility">
-            <el-radio-button value="private">私有</el-radio-button>
-            <el-radio-button value="public">公开</el-radio-button>
-            <el-radio-button value="password">密码公开</el-radio-button>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item v-if="setForm.visibility === 'password'" label="访问密码">
-          <el-input v-model="setForm.password" type="password" show-password placeholder="至少 6 位；留空不修改" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="setDlg = false">取消</el-button>
-        <el-button type="primary" :loading="setSaving" @click="saveSetting">保存</el-button>
-      </template>
-    </el-dialog>
+    <CharacterArtDialog ref="artRef" :token="projectToken() || ''" @changed="reloadArts" />
+    <WorldEntryDialog ref="entryRef" :book-id="activeBookId" @changed="loadEntries" />
   </div>
 </template>
-
 <script setup lang="ts">
 import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -427,6 +314,8 @@ import {
  * 而应该进入一个"世界自己的地方"——在这个路由下写角色、放形象图、设计世界书、
  * 管成员与跨世界链接。所以这里把原先挤在 ProjectManager 抽屉里的东西全部展开成 4 个区块。
  */
+import CharacterArtDialog from './parts/CharacterArtDialog.vue';
+import WorldEntryDialog from './parts/WorldEntryDialog.vue';
 const route = useRoute();
 const router = useRouter();
 
@@ -571,109 +460,6 @@ function artsOf(cid: number) {
 function artUrlsOf(cid: number) {
   return artsOf(cid).map((a) => mediaUrl(a.url));
 }
-function kindLabel(k: string) {
-  return k === 'emote' ? '表情' : k === 'ref' ? '设定参考' : k === 'scene' ? '场景' : '立绘';
-}
-
-const artDlg = ref(false);
-const artSaving = ref(false);
-const artGen = ref(false);
-const artChar = ref<OcCharacter | null>(null);
-const artForm = reactive<Partial<OcCharacterArt>>({ url: '', title: '', kind: 'portrait', traits: '', note: '', sort: 0 });
-
-function openArt(c: OcCharacter, a?: OcCharacterArt) {
-  if (!c) return;
-  artChar.value = c;
-  Object.assign(
-    artForm,
-    a
-      ? { ...a }
-      : { id: undefined, url: '', title: '', kind: 'portrait', traits: c.species_traits || '', note: '', sort: 0, character_id: c.id },
-  );
-  artDlg.value = true;
-}
-
-async function genArt() {
-  const c = artChar.value;
-  if (!c) return;
-  artGen.value = true;
-  try {
-    const prompt = [
-      c.oc_kind === 'furry' ? `furry 兽人角色，物种 ${c.species || ''}，动物特征 ${c.species_traits || ''}` : '原创角色立绘',
-      c.appearance || '',
-      c.persona ? `性格气质：${c.persona}` : '',
-      '全身立绘，设定稿风格，干净背景',
-    ]
-      .filter(Boolean)
-      .join('；');
-    const res = await api.post<{ code: number; data: { images?: string[] } }>('/ai/image', {
-      prompt,
-      ratio: '3:4',
-      n: 1,
-    });
-    const imgs = res.data?.data?.images || [];
-    if (res.data.code === 0 && imgs.length) {
-      artForm.url = imgs[0];
-      ElMessage.success('已生成，记得点保存');
-    } else {
-      ElMessage.error('生成失败');
-    }
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '生成失败');
-  } finally {
-    artGen.value = false;
-  }
-}
-
-async function saveArt() {
-  const c = artChar.value;
-  if (!c) return;
-  if (!artForm.url?.trim()) {
-    ElMessage.warning('请填写图片地址或先 AI 生成');
-    return;
-  }
-  artSaving.value = true;
-  try {
-    const payload = {
-      url: artForm.url,
-      title: artForm.title || '',
-      kind: artForm.kind || 'portrait',
-      traits: artForm.traits || '',
-      note: artForm.note || '',
-      sort: artForm.sort || 0,
-    };
-    if (artForm.id) await ocApi.updateCharacterArt(artForm.id, payload);
-    else await ocApi.createCharacterArt(c.id, payload);
-    ElMessage.success('已保存');
-    artDlg.value = false;
-    await reloadArts();
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '保存失败');
-  } finally {
-    artSaving.value = false;
-  }
-}
-
-async function removeArt(a: OcCharacterArt) {
-  try {
-    await ocApi.deleteCharacterArt(a.id);
-    ElMessage.success('已删除');
-    await reloadArts();
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '删除失败');
-  }
-}
-
-async function reloadArts() {
-  try {
-    const r = await ocApi.listProjectArts(projectId.value, projectToken() || undefined);
-    arts.value = r.data?.data?.list || [];
-  } catch {
-    /* 忽略 */
-  }
-}
-
-// ---------- 世界书 + 条目 ----------
 const activeBookId = ref(0);
 const activeBook = computed(() => worlds.value.find((b) => b.id === activeBookId.value) || null);
 const entries = ref<OcWorldEntry[]>([]);
@@ -715,73 +501,6 @@ async function createBook() {
   } finally {
     bookSaving.value = false;
   }
-}
-
-const entryDlg = ref(false);
-const entrySaving = ref(false);
-const entryForm = reactive<Partial<OcWorldEntry>>({
-  kind: 'world', key: '', content: '', secondary_keys: '', constant: false,
-  selective: false, probability: 100, insertion_order: 100, priority: 50, enabled: true, sort_order: 0,
-});
-
-function openEntry(e?: OcWorldEntry) {
-  Object.assign(
-    entryForm,
-    e
-      ? { ...e }
-      : {
-          id: undefined, kind: 'world', key: '', content: '', secondary_keys: '', constant: false,
-          selective: false, probability: 100, insertion_order: 100, priority: 50, enabled: true, sort_order: 0,
-        },
-  );
-  entryDlg.value = true;
-}
-
-async function saveEntry() {
-  if (!activeBookId.value) return;
-  if (!entryForm.key?.trim() || !entryForm.content?.trim()) {
-    ElMessage.warning('触发词与内容不能为空');
-    return;
-  }
-  entrySaving.value = true;
-  try {
-    // camelCase：后端 binding 结构体没有 json tag，snake_case 会被静默丢弃
-    await ocApi.saveEntry(activeBookId.value, {
-      id: entryForm.id,
-      kind: entryForm.kind,
-      key: entryForm.key,
-      content: entryForm.content,
-      secondaryKeys: entryForm.secondary_keys,
-      selective: entryForm.selective,
-      constant: entryForm.constant,
-      enabled: entryForm.enabled,
-      probability: entryForm.probability,
-      insertionOrder: entryForm.insertion_order,
-      priority: entryForm.priority,
-      sortOrder: entryForm.sort_order,
-    });
-    ElMessage.success('已保存条目');
-    entryDlg.value = false;
-    await loadEntries();
-  } catch (e: any) {
-    ElMessage.error(e?.response?.data?.message || '保存失败');
-  } finally {
-    entrySaving.value = false;
-  }
-}
-
-async function removeEntry(e: OcWorldEntry) {
-  try {
-    await ocApi.deleteEntry(activeBookId.value, e.id);
-    ElMessage.success('已删除');
-    await loadEntries();
-  } catch (err: any) {
-    ElMessage.error(err?.response?.data?.message || '删除失败');
-  }
-}
-
-function entryKindLabel(k: string) {
-  return k === 'faction' ? '势力' : k === 'place' ? '地点' : k === 'rule' ? '规则' : k === 'event' ? '事件' : '世界';
 }
 
 // ---------- 成员 / 跨世界 ----------
@@ -936,90 +655,22 @@ watch(
 onMounted(() => {
   loadAll();
 });
+const artRef = ref<any>(null);
+const entryRef = ref<any>(null);
+
+async function reloadArts() {
+  try {
+    const r = await ocApi.listProjectArts(projectId.value, projectToken() || undefined);
+    arts.value = r.data?.data?.list || [];
+  } catch { /* 忽略 */ }
+}
+
+function kindLabel(k: string) {
+  return k === 'emote' ? '表情' : k === 'ref' ? '设定参考' : k === 'scene' ? '场景' : '立绘';
+}
+function entryKindLabel(k: string) {
+  return k === 'faction' ? '势力' : k === 'place' ? '地点' : k === 'rule' ? '规则' : k === 'event' ? '事件' : '世界';
+}
 </script>
 
-<style scoped>
-.wd { max-width: 1120px; margin: 0 auto; padding: 16px 16px 56px; }
-.wd-lock { max-width: 460px; margin: 60px auto; }
-.wd-lock-row { display: flex; gap: 8px; margin-bottom: 10px; }
-.wd-crumb { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; display: flex; gap: 6px; align-items: center; }
-.wd-crumb a { color: var(--el-color-primary); }
-.wd-sep { opacity: 0.5; }
-.wd-crumb-cur { color: var(--text-color, #303133); }
-
-.wd-hero { display: flex; gap: 14px; align-items: flex-start; padding: 14px; border: 1px solid var(--border-color, #e5e7eb); border-radius: 12px; background: var(--bg-card, #fff); margin-bottom: 12px; }
-.wd-cover { width: 88px; height: 88px; flex: 0 0 88px; border-radius: 10px; overflow: hidden; background: var(--fill-color, #f3f4f6); display: flex; align-items: center; justify-content: center; }
-.wd-cover img { width: 100%; height: 100%; object-fit: cover; }
-.wd-cover-ph { font-size: 2rem; }
-.wd-hero-main { flex: 1; min-width: 0; }
-.wd-title { font-size: 1.35rem; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.wd-summary { margin: 0 0 8px; font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
-.wd-stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-muted); }
-.wd-stats b { color: var(--text-color, #303133); font-size: 0.92rem; }
-.wd-owner { opacity: 0.8; }
-.wd-hero-act { flex: 0 0 auto; }
-.wd-tabs { margin-top: 4px; }
-
-.wd-hint { margin-bottom: 10px; }
-.wd-grow { flex: 1; }
-.wd-mute { font-size: 0.76rem; color: var(--text-muted); }
-
-/* 图库 */
-.wd-gbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-.wd-gtip { font-size: 0.76rem; color: var(--text-muted); flex: 1; min-width: 200px; }
-.wd-gsec { border: 1px solid var(--border-color, #e5e7eb); border-radius: 12px; padding: 12px; margin-bottom: 14px; background: var(--bg-card, #fff); }
-.wd-ghead { display: flex; gap: 10px; align-items: center; }
-.wd-ginfo { flex: 1; min-width: 0; }
-.wd-gname { font-weight: 600; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.wd-gmeta { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
-.wd-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
-.wd-trait { display: flex; gap: 8px; font-size: 0.8rem; line-height: 1.6; }
-.wd-trait-k { flex: 0 0 36px; color: var(--text-muted); }
-.wd-trait-v { color: var(--text-color, #303133); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.wd-arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.wd-art { margin: 0; border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; overflow: hidden; background: var(--bg-card, #fff); }
-.wd-art-img { width: 100%; aspect-ratio: 3 / 4; display: block; background: var(--fill-color, #f3f4f6); }
-.wd-art-cap { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
-.wd-art-line { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
-.wd-art-t { font-size: 0.82rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wd-art-x { font-size: 0.74rem; color: var(--text-muted); line-height: 1.5; }
-.wd-art-n { font-size: 0.72rem; color: var(--text-muted); opacity: 0.85; }
-.wd-art-act { display: flex; justify-content: flex-end; gap: 2px; }
-.wd-art-empty { font-size: 0.8rem; color: var(--text-muted); padding: 14px; border: 1px dashed var(--border-color, #e5e7eb); border-radius: 10px; text-align: center; }
-
-/* 世界书 */
-.wd-books { display: grid; grid-template-columns: 240px 1fr; gap: 14px; align-items: start; }
-.wd-blist { border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; padding: 10px; background: var(--bg-card, #fff); }
-.wd-blist-h { font-weight: 600; font-size: 0.88rem; margin-bottom: 8px; }
-.wd-bitem { padding: 8px; border-radius: 8px; cursor: pointer; }
-.wd-bitem:hover { background: var(--fill-color, #f3f4f6); }
-.wd-bitem.on { background: var(--el-color-primary-light-9, #ecf5ff); }
-.wd-btitle { font-size: 0.86rem; font-weight: 500; }
-.wd-bsub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
-.wd-bnew { display: flex; gap: 6px; margin-top: 10px; }
-.wd-bmain { border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; padding: 12px; background: var(--bg-card, #fff); min-height: 200px; }
-.wd-bmain-h { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
-.wd-key { font-size: 0.8rem; }
-.wd-key2 { font-size: 0.74rem; color: var(--text-muted); }
-
-/* 成员 / 跨世界 */
-.wd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-.wd-panel { border: 1px solid var(--border-color, #e5e7eb); border-radius: 10px; padding: 12px; background: var(--bg-card, #fff); }
-.wd-panel-h { font-weight: 600; font-size: 0.88rem; margin-bottom: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.wd-mrow { display: flex; gap: 8px; align-items: center; padding: 5px 0; }
-.wd-mname { flex: 1; font-size: 0.85rem; }
-.wd-madd { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-.wd-lrow { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; padding: 5px 0; }
-.wd-llabel { color: var(--el-color-primary); }
-.wd-ltext { flex: 1; color: var(--text-muted); }
-.wd-ladd { display: flex; gap: 6px; margin-top: 10px; }
-
-.wd-setform { max-width: 620px; }
-
-@media (max-width: 860px) {
-  .wd-books { grid-template-columns: 1fr; }
-  .wd-two { grid-template-columns: 1fr; }
-  .wd-hero { flex-wrap: wrap; }
-  .wd-traits { grid-template-columns: 1fr; }
-}
-</style>
+<style scoped src="./parts/world.css"></style>
