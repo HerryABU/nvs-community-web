@@ -7,6 +7,7 @@ import (
 	"nvs-server/handlers/admincommon"
 	"nvs-server/handlers/adminsite"
 	"nvs-server/handlers/hctx"
+	"nvs-server/loginsecurity"
 	"nvs-server/middleware"
 	"nvs-server/models"
 	"nvs-server/security/slidecaptcha"
@@ -93,6 +94,10 @@ func Login(c *gin.Context) {
 		"locked_until":     nil,
 	})
 
+	// 异常登录检测：必须在写入本次 login_success 审计之前执行，
+	// 否则老库回退读取 user_audit_logs 时会把本次登录当成历史环境而漏报。
+	anomaly := loginsecurity.InspectAndRecord(c, user.ID, "password")
+
 	// 合规审计：登录成功
 	RecordUserAudit(c, user.ID, apikey.AuditLoginSuccess, "登录成功 "+user.Username, "success")
 
@@ -128,7 +133,8 @@ func Login(c *gin.Context) {
 
 	user.IsSuper = admincommon.IsSuperUser(user)
 	infra.SuccessMessage(c, "登录成功", gin.H{
-		"user": user,
+		"user":    user,
+		"anomaly": anomaly,
 	})
 }
 
@@ -203,14 +209,23 @@ func Refresh(c *gin.Context) {
 	// 旧刷新令牌（被窃取或已在别处刷新）因 JTI 不匹配而立即失效，防止刷新令牌被盗用后长期可用。
 	// 升级前签发的旧刷新令牌无 JTI（claims.JTI==""），首刷时直接认作有效并初始化状态（过渡兼容）。
 	if claims.JTI != "" {
-		if state, serr := siteops.GetRefreshState(claims.UserID); serr == nil {
+		state, serr := siteops.GetRefreshState(claims.UserID)
+		switch {
+		case serr == nil:
 			if state.ActiveJTI != claims.JTI {
 				middleware.ClearTokenCookie(c)
 				middleware.ClearRefreshCookie(c)
 				infra.Unauthorized(c, "会话已在其他设备刷新，请重新登录")
 				return
 			}
-		} else if !errors.Is(serr, gorm.ErrRecordNotFound) {
+		case errors.Is(serr, gorm.ErrRecordNotFound):
+			// 带 JTI 的刷新令牌在签发时必定登记过 RefreshState；
+			// 记录不存在说明已被登出/退出所有设备撤销（DeleteRefreshState）或登记失败 → 拒绝续期。
+			middleware.ClearTokenCookie(c)
+			middleware.ClearRefreshCookie(c)
+			infra.Unauthorized(c, "会话已失效，请重新登录")
+			return
+		default:
 			// DB 异常：降级放行（避免误锁在线用户），仅记录告警
 			log.Printf("[auth] 查询刷新状态失败（用户 %d），降级放行：%v", claims.UserID, serr)
 		}

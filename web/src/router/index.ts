@@ -955,6 +955,7 @@ const router = createRouter({
         { path: 'history', name: 'me-history', component: () => import('@/views/me/MeHistory.vue') },
         { path: 'appeals', name: 'me-appeals', component: () => import('@/views/me/MeAppeals.vue') },
         { path: 'follows', name: 'me-follows', component: () => import('@/views/me/Follows.vue') },
+        { path: 'security', name: 'me-security', component: () => import('@/views/me/MeSecurity.vue') },
       ],
     },
     {

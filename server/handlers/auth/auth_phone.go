@@ -19,6 +19,7 @@ import (
 
 	"nvs-server/handlers/admincommon"
 	"nvs-server/handlers/docx"
+	"nvs-server/loginsecurity"
 	"nvs-server/middleware"
 	"nvs-server/models"
 	"nvs-server/security/slidecaptcha"
@@ -167,6 +168,7 @@ func PhoneLogin(c *gin.Context) {
 		return
 	}
 
+	isNewAccount := false
 	user, err := models.GetUserByPhone(phone)
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -174,6 +176,7 @@ func PhoneLogin(c *gin.Context) {
 			return
 		}
 		// 首次手机号登录 → 自动注册（176号令合规：记录注册 IP）
+		isNewAccount = true
 		user, err = createPhoneUser(c, phone)
 		if err != nil {
 			infra.InternalError(c, "账号创建失败: "+err.Error())
@@ -190,8 +193,8 @@ func PhoneLogin(c *gin.Context) {
 	}
 
 	user.IsSuper = admincommon.IsSuperUser(user)
-	issueSession(c, user, "手机号登录 "+phone)
-	infra.SuccessMessage(c, "登录成功", gin.H{"user": user})
+	anomaly := issueSession(c, user, "phone", "手机号登录 "+phone, isNewAccount)
+	infra.SuccessMessage(c, "登录成功", gin.H{"user": user, "anomaly": anomaly})
 }
 
 // createPhoneUser 为手机号创建账号：占位邮箱（唯一）+ 随机密码哈希 + 默认读者角色。
@@ -243,7 +246,8 @@ func generateUniqueUsername(phone string) (string, error) {
 }
 
 // issueSession 签发访问/刷新令牌 Cookie 并记录登录审计与最后登录信息。
-func issueSession(c *gin.Context, user *models.User, auditDesc string) {
+// isNewAccount=true 时仅写登录环境基线，避免新注册账号首次登录被误报为异常。
+func issueSession(c *gin.Context, user *models.User, method, auditDesc string, isNewAccount bool) *loginsecurity.Result {
 	now := time.Now()
 	models.DB.Model(&models.User{}).Where("id = ?", user.ID).Updates(map[string]interface{}{
 		"login_fail_count": 0,
@@ -251,6 +255,14 @@ func issueSession(c *gin.Context, user *models.User, auditDesc string) {
 		"last_login_ip":    c.ClientIP(),
 		"last_login_at":    &now,
 	})
+
+	// 异常登录检测必须先于本次 login_success 审计写入（否则老库回退审计时会把本次当历史）
+	var anomaly *loginsecurity.Result
+	if isNewAccount {
+		loginsecurity.RecordBaseline(c, user.ID, method)
+	} else {
+		anomaly = loginsecurity.InspectAndRecord(c, user.ID, method)
+	}
 	RecordUserAudit(c, user.ID, apikey.AuditLoginSuccess, auditDesc, "success")
 
 	// 🔒 令牌绑定 + 刷新令牌 JTI 轮换（同邮箱登录流程，防 JWT/刷新令牌窃取盗用）
@@ -258,18 +270,19 @@ func issueSession(c *gin.Context, user *models.User, auditDesc string) {
 	region := secure.RegionForBinding(c.ClientIP())
 	accessToken, err := secure.GenerateToken(user.ID, user.Email, user.Role, fp, region)
 	if err != nil {
-		return
+		return nil
 	}
 	jti := secure.RandomJTI()
 	refreshToken, err := secure.GenerateRefreshToken(user.ID, user.Email, user.Role, jti)
 	if err != nil {
-		return
+		return nil
 	}
 	if err := siteops.SetRefreshState(user.ID, jti); err != nil {
 		log.Printf("[auth] 写入刷新状态失败（用户 %d）：%v", user.ID, err)
 	}
 	middleware.SetTokenCookie(c, accessToken)
 	middleware.SetRefreshCookie(c, refreshToken)
+	return anomaly
 }
 
 func intToStr(n int) string { return int64ToStr(int64(n)) }

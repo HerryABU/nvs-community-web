@@ -37,6 +37,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useAppStore } from '@/stores/app';
 import { authApi } from '@/api/auth';
 import SlideCaptcha from '@/components/auth/SlideCaptcha.vue';
+import { showLoginAnomaly } from '@/composables/useLoginAnomaly';
 import { ElMessage } from 'element-plus';
 
 const emit = defineEmits<{ (e: 'success'): void }>();
@@ -118,6 +119,7 @@ async function handleLogin() {
       const redirect = route.query.redirect as string;
       router.push(redirect || '/');
       emit('success');
+      await showLoginAnomaly(res.data.anomaly, router);
     } else {
       // 失败的滑块 pass token 已被服务端一次性消费，重置以强制重新验证
       if (captchaRequired.value) captchaToken.value = '';

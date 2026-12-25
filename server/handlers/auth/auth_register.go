@@ -9,6 +9,7 @@ import (
 
 	"nvs-server/gate"
 	"nvs-server/handlers/admincommon"
+	"nvs-server/loginsecurity"
 	"nvs-server/middleware"
 	"nvs-server/models"
 	"nvs-server/security/slidecaptcha"
@@ -159,6 +160,8 @@ func Register(c *gin.Context) {
 	}
 	middleware.SetTokenCookie(c, accessToken)
 	middleware.SetRefreshCookie(c, refreshToken)
+	// 注册自动登录写入登录环境基线，便于后续异设备/异浏览器登录的异常检测
+	loginsecurity.RecordBaseline(c, user.ID, "register")
 
 	user.IsSuper = admincommon.IsSuperUser(user)
 	infra.SuccessMessage(c, "注册成功", gin.H{

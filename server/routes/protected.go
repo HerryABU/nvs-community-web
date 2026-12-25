@@ -54,6 +54,7 @@ import (
 	"nvs-server/handlers/upload"
 	vipcardh "nvs-server/handlers/vipcard"
 	"nvs-server/handlers/web"
+	"nvs-server/loginsecurity"
 	"nvs-server/middleware"
 	"nvs-server/security"
 
@@ -74,6 +75,9 @@ func registerProtected(r *gin.Engine) {
 	{
 		protected.GET("/auth/me", auth.GetCurrentUser)
 		protected.POST("/auth/change-password", auth.ChangePassword)
+		// 异常登录检测：本人登录记录与「退出所有设备」
+		protected.GET("/me/login-records", loginsecurity.ListMyLoginRecords)
+		protected.POST("/me/logout-all", loginsecurity.LogoutAllDevices)
 		// 实名制（F10/F21.1）：申请/状态/国家实名核验代理（姓名+身份证不落库明文）
 		protected.POST("/auth/realname/apply", security.RateLimit(5, 60), auth.ApplyRealName)
 		protected.GET("/auth/realname", auth.GetMyRealName)

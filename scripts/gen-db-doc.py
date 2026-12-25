@@ -50,7 +50,7 @@ SCHEMA = {}
 # ---------------------------------------------------------------- 域划分
 DOMAINS = [
     ("账号与用户", "注册、登录、审计、关注、私信、通知、黑名单", [
-        "users", "user_audit_logs", "refresh_states", "checkin_records", "follows",
+        "users", "user_audit_logs", "login_records", "refresh_states", "checkin_records", "follows",
         "messages", "notifications", "blacklists", "hidden_contents", "reports",
         "malicious_reporters", "gate_device_bindings", "gate_invites",
     ]),
@@ -148,6 +148,7 @@ PURPOSE = {
     # 账号与用户
     "users": "账号主体：邮箱/密码哈希、昵称头像、角色、会员等级、状态",
     "user_audit_logs": "用户操作审计：登录、改密、提权等，含 IP/UA 与结果",
+    "login_records": "登录环境台账：浏览器/系统/设备指纹/IP/地区与异常登录判定结果",
     "refresh_states": "当前有效的 refresh token 版本，用于强制下线",
     "checkin_records": "每日签到与连签奖励",
     "follows": "关注关系，is_special 标记特别关注",

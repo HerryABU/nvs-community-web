@@ -125,6 +125,7 @@ func WeChatCallback(c *gin.Context) {
 	}
 
 	user, err := models.GetUserByWeChatOpenID(openID)
+	isNewAccount := false
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			fail("server")
@@ -140,6 +141,7 @@ func WeChatCallback(c *gin.Context) {
 		}
 		if user == nil {
 			// 首次微信登录 → 自动注册（176号令合规：记录注册 IP）
+			isNewAccount = true
 			user, err = createWeChatUser(c, openID, unionID, nickname, headImg)
 			if err != nil {
 				fail("register")
@@ -161,8 +163,12 @@ func WeChatCallback(c *gin.Context) {
 		return
 	}
 
-	issueSession(c, user, "微信扫码登录 "+openID)
-	c.Redirect(http.StatusFound, config.URLPrefix+basePath+"?wechat=bound")
+	anomaly := issueSession(c, user, "wechat", "微信扫码登录 "+openID, isNewAccount)
+	redirect := config.URLPrefix + basePath + "?wechat=bound"
+	if anomaly != nil && anomaly.Risky {
+		redirect += "&anomaly=1"
+	}
+	c.Redirect(http.StatusFound, redirect)
 }
 
 // bindWeChatToUser 绑定用途回调：把微信写入当前登录账号并重定回绑定页。

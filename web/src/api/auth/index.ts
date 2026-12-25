@@ -1,4 +1,5 @@
 import api from '@/api/index';
+import type { LoginAnomaly } from './security';
 
 export interface LoginParams {
   email: string;
@@ -50,7 +51,7 @@ export const authApi = {
   },
 
   login(data: LoginParams) {
-    return api.post<{ code: number; message: string; data: { token: string; user: User } }>(
+    return api.post<{ code: number; message: string; data: { token: string; user: User; anomaly?: LoginAnomaly } }>(
       '/auth/login',
       data
     );
@@ -125,7 +126,7 @@ export const authApi = {
   },
   // 手机号验证码登录（不存在则自动注册）；captchaToken 为滑块 pass token（站长开启滑块时必填）
   phoneLogin(phone: string, code: string, captchaToken?: string) {
-    return api.post<{ code: number; message: string; data: { user: User } }>(
+    return api.post<{ code: number; message: string; data: { user: User; anomaly?: LoginAnomaly } }>(
       '/auth/phone/login',
       { phone, code, captcha_token: captchaToken || '' }
     );

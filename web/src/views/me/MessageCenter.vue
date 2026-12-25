@@ -58,12 +58,15 @@ const typeLabels: Record<string, string> = {
   crisis_comfort: '关怀', shield_notice: '保护提示',
   // 仅站长会收到：AI 判危后的上报
   youth_crisis: '危机告警',
+  // 异常登录检测：新浏览器/系统、此前无登录日志等
+  login_anomaly: '安全提醒',
 };
 const typeIcons: Record<string, string> = {
   thread_reply: '💬', comment_reply: '↩️',
   novel_comment: '📖', blog_comment: '✍️',
   crisis_comfort: '🌿', shield_notice: '🛡️',
   youth_crisis: '⚠️',
+  login_anomaly: '🛡️',
 };
 function typeLabel(t: string) { return typeLabels[t] || '通知'; }
 function typeIcon(t: string) { return typeIcons[t] || '🔔'; }

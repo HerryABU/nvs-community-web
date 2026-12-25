@@ -147,6 +147,8 @@ func SetTokenCookie(c *gin.Context, token string) {
 		expireMin = 15
 	}
 	// 安全审计 L3：Secure 由 .env 的 COOKIE_SECURE 控制（生产 HTTPS 下应开启，防明文截获）
+	// ⚠️ SetSameSite 必须先于 SetCookie：Gin 的 SetCookie 在调用瞬间读取 c.sameSite 写入响应头。
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
 		"token",
 		token,
@@ -156,11 +158,11 @@ func SetTokenCookie(c *gin.Context, token string) {
 		config.ForceCookieSecure, // Secure: 生产 HTTPS 下由 COOKIE_SECURE=true 开启
 		true,                     // HttpOnly
 	)
-	c.SetSameSite(http.SameSiteLaxMode)
 }
 
 // ClearTokenCookie 清除 JWT Cookie
 func ClearTokenCookie(c *gin.Context) {
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
 		"token",
 		"",
@@ -170,7 +172,6 @@ func ClearTokenCookie(c *gin.Context) {
 		config.ForceCookieSecure,
 		true, // HttpOnly
 	)
-	c.SetSameSite(http.SameSiteLaxMode)
 }
 
 // SetRefreshCookie 设置长期刷新令牌 Cookie（HttpOnly + SameSite=Lax，与访问令牌同安全属性）。
@@ -180,6 +181,7 @@ func SetRefreshCookie(c *gin.Context, token string) {
 	if err != nil || expireHours <= 0 {
 		expireHours = 720
 	}
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
 		"refresh_token",
 		token,
@@ -189,11 +191,11 @@ func SetRefreshCookie(c *gin.Context, token string) {
 		config.ForceCookieSecure, // Secure: 生产 HTTPS 下由 COOKIE_SECURE=true 开启
 		true,                     // HttpOnly：禁止 JS 读取，防 XSS 窃取
 	)
-	c.SetSameSite(http.SameSiteLaxMode)
 }
 
 // ClearRefreshCookie 清除刷新令牌 Cookie（登出 / 刷新令牌失效时调用）
 func ClearRefreshCookie(c *gin.Context) {
+	c.SetSameSite(http.SameSiteLaxMode)
 	c.SetCookie(
 		"refresh_token",
 		"",
@@ -203,5 +205,4 @@ func ClearRefreshCookie(c *gin.Context) {
 		config.ForceCookieSecure,
 		true, // HttpOnly
 	)
-	c.SetSameSite(http.SameSiteLaxMode)
 }

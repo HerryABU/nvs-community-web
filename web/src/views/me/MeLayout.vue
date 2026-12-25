@@ -44,6 +44,7 @@
         <el-tab-pane label="申诉" name="appeals" />
         <el-tab-pane label="关注" name="follows" />
         <el-tab-pane label="装扮" name="decorate" />
+        <el-tab-pane label="安全" name="security" />
       </el-tabs>
 
       <router-view />

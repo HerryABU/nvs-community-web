@@ -75,6 +75,7 @@ import PhoneLoginForm from '@/components/auth/PhoneLoginForm.vue';
 import ForgotPasswordDialog from '@/components/auth/ForgotPasswordDialog.vue';
 import WeChatQRLogin from '@/components/auth/WeChatQRLogin.vue';
 import SlideCaptcha from '@/components/auth/SlideCaptcha.vue';
+import { showLoginAnomaly } from '@/composables/useLoginAnomaly';
 
 const router = useRouter();
 const route = useRoute();
@@ -104,6 +105,15 @@ onMounted(async () => {
     await authStore.fetchUser();
     const redirect = route.query.redirect as string;
     router.replace(redirect || '/');
+    if (route.query.anomaly === '1') {
+      await showLoginAnomaly({
+        level: 'anomaly',
+        reasons: ['微信扫码登录环境与此前记录不同'],
+        summary: '新登录环境',
+        risky: true,
+        record_id: 0,
+      }, router);
+    }
   } else if (wx === 'failed') {
     ElMessage.error(route.query.reason ? String(route.query.reason) : '微信登录失败，请重试');
   }
@@ -148,6 +158,7 @@ async function handleLogin() {
       ElMessage.success('登录成功');
       const redirect = route.query.redirect as string;
       router.push(redirect || '/');
+      await showLoginAnomaly(res.data.anomaly, router);
     } else {
       // 失败的滑块 pass token 已被服务端一次性消费，重置以强制重新验证
       if (captchaRequired.value) captchaToken.value = '';
