@@ -272,6 +272,34 @@ export const adminApi = {
     return api.put('/admin/dependencies/exec', { enabled });
   },
 
+  // GitHub Release 自动更新（仅站长）
+  getUpdateStatus() {
+    return api.get('/admin/update/status');
+  },
+  checkUpdate() {
+    return api.post('/admin/update/check');
+  },
+  saveUpdateConfig(data: {
+    enabled: boolean;
+    repo: string;
+    api_base: string;
+    check_interval_hours: number;
+    auto_download: boolean;
+    auto_apply: boolean;
+    ignore_version?: string;
+  }) {
+    return api.put('/admin/update/config', data);
+  },
+  downloadUpdate() {
+    return api.post('/admin/update/download');
+  },
+  applyUpdate(version?: string) {
+    return api.post('/admin/update/apply', { version: version || '' });
+  },
+  dismissUpdate(version: string) {
+    return api.post('/admin/update/dismiss', { version });
+  },
+
   // 站长功能开关：关闭后用户访问对应页面/接口会被后端 403 打回
   getFeatureToggles() {
     return api.get<{ code: number; data: { features: Array<{ key: string; label: string; description: string; paths: string[]; apiPrefixes: string[]; enabled: boolean }> } }>('/admin/feature-toggles');

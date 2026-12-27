@@ -11,6 +11,7 @@ package routes
 import (
 	"nvs-server/handlers/admingov"
 	"nvs-server/handlers/adminsite"
+	"nvs-server/handlers/adminupdate"
 	"nvs-server/handlers/aiadmin"
 	"nvs-server/handlers/aimedia"
 	"nvs-server/handlers/aiplatform"
@@ -128,6 +129,14 @@ func registerAdminArea(r *gin.Engine) {
 		adminGrp.PUT("/dependencies/ffmpeg", adminsite.SetFFmpegPath)
 		adminGrp.POST("/dependencies/isolation/refresh", adminsite.RefreshIsolationProbe)
 		adminGrp.PUT("/dependencies/exec", adminsite.SetExecPolicy)
+
+		// GitHub Release 自动更新（仅 admin；police 不在治理白名单内）
+		adminGrp.GET("/update/status", adminupdate.GetStatus)
+		adminGrp.POST("/update/check", adminupdate.Check)
+		adminGrp.PUT("/update/config", adminupdate.SaveConfig)
+		adminGrp.POST("/update/download", adminupdate.Download)
+		adminGrp.POST("/update/apply", adminupdate.Apply)
+		adminGrp.POST("/update/dismiss", adminupdate.Dismiss)
 		// 站长功能开关（关闭后用户访问对应页面/接口 403）
 		adminGrp.GET("/feature-toggles", adminsite.GetFeatureToggles)
 		adminGrp.PUT("/feature-toggles", adminsite.SaveFeatureToggles)

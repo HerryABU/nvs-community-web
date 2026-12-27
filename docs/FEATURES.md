@@ -16,6 +16,7 @@
 - 🔐 **数据库配置加密** — 数据库连接信息（含密码）经 AES-256-GCM 加密落盘 `secure-config.json`，不写明文 `.env`
 - 🔄 **数据库在线热迁移** — SQLite ↔ MySQL 双向热切换，全程无需重启，逐表复制并上报进度
 - 💾 **备份 / 恢复 / 定时备份** — SQLite `VACUUM INTO` 无损快照 / MySQL 全表 JSON 快照，支持按间隔定时调度
+- 🔄 **GitHub Release 自动更新** — 后台 `/admin/update`（仅站长）：调用 GitHub Releases API 检查 `HerryABU/nvs-community-web` 最新稳定版，按 `GOOS/GOARCH` 选择对应 `nvs-server_<版本>_<平台>.zip|tar.gz`，下载后逐字节核对同 Release 的 `SHA256SUMS` 与压缩包文件头，仅解压单个 `nvs-server[.exe]` 可执行文件（拒绝路径穿越/符号链接/脚本）。点击「应用并重启」后由服务端本地生成替换脚本，优雅停机、备份旧程序、替换二进制并重新拉起。默认每 6 小时自动检查（启动 30 秒后首查），自动下载与自动应用需站长显式开启；仓库、API 镜像、检查间隔、忽略版本均可在后台修改并即时生效
 - 🔀 **站点路径前缀挂载（反向代理）** — 通过 `URL_PREFIX`（如 `/go-nvs`）将整站挂到任意子路径（`http://网关:8088/go-nvs/login`），供 nginx / 自建网关等反向代理使用；前端**自动感知前缀**（Vue Router base / axios baseURL / 资源绝对前缀 / 跳转），支持「保留前缀」「去前缀」两种转发模式，**前缀名任意配置、严禁硬编码**；反向代理仅改写 `<base href>` 时前端自动从 `document.baseURI` 推导实际挂载前缀
 - ⚡ **静态资源强缓存** — Vite 产物 `assets/*`（文件名即内容指纹）→ `Cache-Control: immutable` 一年；`index.html` → `no-cache` 每次重新验证，发布新版本后浏览器立即拿到，杜绝重复全量下载 js/css
 - 🏷️ **页脚开源署名** — 参考 alist「Powered by」风格，站底常驻「由 **NVS** 驱动 vX.Y.Z」并链接 GitHub 仓库（`HerryABU/nvs-community-web`），与 ICP/公安备案号同排展示；版本号统一管理（Go `version` 包 + 前端 `package.json` + README 顶部徽章，`/api/setup/status`、建站向导、健康页、启动日志同步一致）

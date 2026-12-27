@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -17,6 +19,7 @@ import (
 	"time"
 
 	"nvs-server/aisafety"
+	"nvs-server/autoupdate"
 	"nvs-server/chaptervcs"
 	"nvs-server/collab"
 	"nvs-server/config"
@@ -172,6 +175,11 @@ func main() {
 	// 启动定时备份调度器（按平台配置 interval 自动备份）
 	siteops.StartBackupScheduler()
 
+	// GitHub Release 自动更新调度（仅已安装站点；启动 30s 后首查，按配置间隔复查）
+	if config.IsInstalled() {
+		autoupdate.StartScheduler()
+	}
+
 	// 启动访问日志归档调度器（每日 sha256 + gzip + 只读 + 6个月保留，176号令合规）
 	siteops.StartLogArchiver()
 
@@ -202,6 +210,12 @@ func main() {
 		return routes.KnownSPARoot(seg) || selfhost.HasRoutePrefix(seg)
 	}, r)
 	srv := &http.Server{Addr: listenAddr, Handler: rootHandler}
+	// 自动更新替换进程就绪后触发优雅停机，由替换脚本完成二进制替换与重启
+	autoupdate.SetGracefulShutdown(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(ctx)
+	})
 	log.Println("前端已内嵌，无需额外启动 Nginx 或 npm run dev（支持路径前缀挂载，如 /go-nvs/login）")
 
 	// 🔐 国密双轨监听装配：国际轨默认（零国密依赖）；gm/dual 轨经 crypto.Provider
@@ -210,9 +224,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("监听器构建失败: %v", err)
 	}
-	if err := srv.Serve(listener); err != nil {
+	if err := srv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("服务器启动失败: %v", err)
 	}
+	log.Println("NVS Server 已退出（自动更新替换中）")
 }
 
 // buildServiceListener 构建服务监听器：按密码轨道叠加 TLS/TLCP 能力。

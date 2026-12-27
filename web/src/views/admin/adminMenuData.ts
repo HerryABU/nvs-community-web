@@ -3,7 +3,7 @@ import {
   Collection, Lock, Histogram, Stamp, Key, ChatDotRound, Cpu, WarningFilled,
   Box, Notebook, TrendCharts, Connection, Postcard, Lightning, Brush, Grid, Message,
   Timer, Coin, MagicStick, ChatLineRound, ChatDotSquare, Present, Operation, CreditCard, Aim, User, Sunny,
-  Menu, Odometer, Tools,
+  Menu, Odometer, Tools, Refresh,
 } from '@element-plus/icons-vue';
 
 // 管理员控制台「管理功能」分类数据（F8：分类折叠 + ?category=/?item= 深链定位）。
@@ -36,6 +36,7 @@ export const adminMenuCategories: AdminMenuCategory[] = [
     items: [
       { title: '站点设置', desc: '站点名称、首页主模块、平台指南、备案、robots.txt', path: '/admin/settings', icon: Setting, color: 'var(--gradient-blue)' },
       { title: '外部依赖', desc: 'FFmpeg · 硬件隔离运行时探测 · 可执行程序自托管开关', path: '/admin/dependencies', icon: Tools, color: 'var(--gradient-amber)' },
+      { title: '自动更新', desc: '检查并拉取 GitHub Release 最新版本 · SHA256 校验 · 一键替换重启', path: '/admin/update', icon: Refresh, color: 'var(--gradient-success)', superOnly: true },
       { title: '功能开关', desc: '关闭指定功能后，用户访问对应页面与接口会被拒绝', path: '/admin/feature-toggles', icon: Operation, color: 'var(--gradient-purple)', superOnly: true },
       { title: '导航模块布局', desc: '控制导航栏（前面）与「更多」中的模块；仅超级管理员', path: '/admin/nav-layout', icon: Menu, color: 'var(--gradient-indigo)', superOnly: true },
       { title: '登录方式管理', desc: '邮箱/手机号/微信扫码入口 · 注册验证 · SMTP 通道 · 域名限制', path: '/admin/login-methods', icon: Message, color: 'var(--gradient-indigo)' },
