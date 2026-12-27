@@ -146,13 +146,26 @@ func TestFetchDownloadVerifyExtract(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("NVS_AUTO_UPDATE_DIR", dir)
 
-	// 构造一个合法的平台压缩包，仅含一个二进制
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	w, _ := zw.Create(BinaryName())
-	_, _ = w.Write([]byte("new-version-binary"))
-	_ = zw.Close()
-	payload := buf.Bytes()
+	// 构造一个合法的平台压缩包，仅含一个二进制（按当前平台选择 zip / tar.gz）
+	content := []byte("new-version-binary")
+	var payload []byte
+	if ArchiveExt() == ".zip" {
+		var buf bytes.Buffer
+		zw := zip.NewWriter(&buf)
+		w, _ := zw.Create(BinaryName())
+		_, _ = w.Write(content)
+		_ = zw.Close()
+		payload = buf.Bytes()
+	} else {
+		var buf bytes.Buffer
+		gw := gzip.NewWriter(&buf)
+		tw := tar.NewWriter(gw)
+		_ = tw.WriteHeader(&tar.Header{Name: BinaryName(), Mode: 0755, Size: int64(len(content)), Typeflag: tar.TypeReg})
+		_, _ = tw.Write(content)
+		_ = tw.Close()
+		_ = gw.Close()
+		payload = buf.Bytes()
+	}
 	sum := sha256.Sum256(payload)
 	assetName := "nvs-server_9.9.9_" + AssetSuffix() + ArchiveExt()
 	sums := hex.EncodeToString(sum[:]) + "  " + assetName + "\n"
