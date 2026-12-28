@@ -282,8 +282,14 @@ func CopyAllTables(src, dst *gorm.DB, onTable func(table string, rows int64)) (m
 				}
 			}
 		}
+		// 按目标库列类型归一（PostgreSQL bool 拒绝 int64；JSON 列拒绝空串/对象）
+		rows = normalizeRowsForTarget(dst, t, rows)
 		// 事务内批量插入，提升跨库复制速度
 		err := dst.Transaction(func(tx *gorm.DB) error {
+			if dst.Dialector.Name() == "postgres" {
+				// SET session_replication_role 是连接级的，事务可能落在连接池另一条连接上
+				_ = tx.Exec("SET LOCAL session_replication_role = replica").Error
+			}
 			const batch = 500
 			for i := 0; i < len(rows); i += batch {
 				end := i + batch
