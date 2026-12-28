@@ -279,6 +279,10 @@ func runMigrationJob(job *dbJob, cfg models.DBConfig) {
 		finishJob(job, "error", "目标数据库建表失败: "+err.Error())
 		return
 	}
+	if err := models.WidenMySQLTextColumns(target); err != nil {
+		finishJob(job, "error", "目标数据库列宽调整失败: "+err.Error())
+		return
+	}
 
 	// 2. 获取表总数用于进度
 	src := models.DB

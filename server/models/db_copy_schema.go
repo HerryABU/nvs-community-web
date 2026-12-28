@@ -38,6 +38,39 @@ func ensureTargetTable(dst, src *gorm.DB, table string) error {
 	return dst.Exec(stmt).Error
 }
 
+// WidenMySQLTextColumns 把 MySQL 目标库中的 TEXT 列统一扩为 LONGTEXT。
+//
+// MySQL 的 TEXT 上限仅 64KB，而 SQLite 不限长度；实际库里 novel_indexes.data 等
+// JSON/索引副本单行可达 100KB+，迁移时会报 Error 1406 (Data too long)。
+// LONGTEXT 是 MySQL 专用类型，其它驱动直接跳过。
+func WidenMySQLTextColumns(db *gorm.DB) error {
+	if db.Dialector.Name() != "mysql" {
+		return nil
+	}
+	tables, err := db.Migrator().GetTables()
+	if err != nil {
+		return err
+	}
+	for _, table := range tables {
+		cols, err := db.Migrator().ColumnTypes(table)
+		if err != nil {
+			continue
+		}
+		for _, c := range cols {
+			t := strings.ToLower(c.DatabaseTypeName())
+			if t != "text" {
+				continue
+			}
+			stmt := fmt.Sprintf("ALTER TABLE `%s` MODIFY COLUMN `%s` LONGTEXT",
+				strings.ReplaceAll(table, "`", "``"), strings.ReplaceAll(c.Name(), "`", "``"))
+			if err := db.Exec(stmt).Error; err != nil {
+				return fmt.Errorf("扩宽列 %s.%s 失败: %w", table, c.Name(), err)
+			}
+		}
+	}
+	return nil
+}
+
 // mapGenericSQLType 把源列类型映射为目标库的宽类型（宁宽勿窄，避免长度截断）。
 func mapGenericSQLType(raw, driver string) string {
 	t := strings.ToLower(raw)
