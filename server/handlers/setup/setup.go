@@ -11,7 +11,7 @@ import (
 	"sync"
 
 	"nvs-server/config"
-	"nvs-server/groups"
+	"nvs-server/dbinit"
 	"nvs-server/handlers/moderation"
 	"nvs-server/models"
 	"nvs-server/version"
@@ -152,12 +152,8 @@ func SetupInstall(c *gin.Context) {
 		infra.BadRequest(c, "数据库连接失败: "+err.Error())
 		return
 	}
-	if err := models.AutoMigrateAll(target); err != nil {
+	if err := dbinit.MigrateAll(target); err != nil {
 		infra.InternalError(c, "数据库建表失败: "+err.Error())
-		return
-	}
-	if err := groups.Migrate(target); err != nil {
-		infra.InternalError(c, "群组表建表失败: "+err.Error())
 		return
 	}
 

@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"nvs-server/config"
-	"nvs-server/groups"
+	"nvs-server/dbinit"
 	"nvs-server/models"
 	"nvs-server/version"
 
@@ -274,13 +274,9 @@ func runMigrationJob(job *dbJob, cfg models.DBConfig) {
 		return
 	}
 	setStage(job, "建立表结构", "正在目标库执行 AutoMigrate")
-	if err := models.AutoMigrateAll(target); err != nil {
+	// 统一建表入口：包含 models 域模型与 groups/prompttpl/collab/chaptervcs/oc 独立功能包
+	if err := dbinit.MigrateAll(target); err != nil {
 		finishJob(job, "error", "目标数据库建表失败: "+err.Error())
-		return
-	}
-	// 群组是独立功能包（不被 models.AutoMigrateAll 聚合），迁移目标库同样要补齐其 8 张表
-	if err := groups.Migrate(target); err != nil {
-		finishJob(job, "error", "目标数据库群组表建表失败: "+err.Error())
 		return
 	}
 

@@ -21,12 +21,11 @@ import (
 	"nvs-server/aisafety"
 	"nvs-server/autoupdate"
 	"nvs-server/chaptervcs"
-	"nvs-server/collab"
 	"nvs-server/config"
 	"nvs-server/crypto"
+	"nvs-server/dbinit"
 	"nvs-server/gate"
 	"nvs-server/gmcmd"
-	"nvs-server/groups"
 	"nvs-server/handlers/badword"
 	moderationhandler "nvs-server/handlers/moderation"
 	"nvs-server/honeypot"
@@ -417,32 +416,14 @@ func initDatabase() error {
 	sms.Init()
 	log.Printf("[sms] 验证码存储后端: %s", infra.PhoneCodeBackend())
 
-	if err := models.AutoMigrateAll(models.DB); err != nil {
+	// 全量建表（models 域模型 + 独立功能包），与建站向导/数据库迁移共用同一入口
+	if err := dbinit.MigrateAll(models.DB); err != nil {
 		return err
 	}
 	// AIGC 标识：挂载站长自定义角标字体（没有就用内置 Noto Sans SC 子集）
 	aimedia.InitAigcFont()
-	// 群组模块（独立功能包）建表：紧随主迁移，避免 models 包反向依赖子包
-	if err := groups.Migrate(models.DB); err != nil {
-		return err
-	}
-	// 提示词模板引擎（独立功能包）：建表 + 类型文学默认框架种子（幂等）
-	if err := prompttpl.Migrate(models.DB); err != nil {
-		return err
-	}
+	// 提示词模板引擎：类型文学默认框架种子（幂等）
 	prompttpl.InitSeeds()
-	// 多人协作（独立功能包）：协作成员 + 协作审计
-	if err := collab.Migrate(models.DB); err != nil {
-		return err
-	}
-	// 章节版本控制（独立功能包）：提交历史 + 分支指针
-	if err := chaptervcs.Migrate(models.DB); err != nil {
-		return err
-	}
-	// OC 模式（独立功能包）：角色卡 / 世界书 / 群内 AI 角色 / 对话流 / 审核窗口 / 预算
-	if err := oc.Migrate(models.DB); err != nil {
-		return err
-	}
 	// 自托管：运行时目录 / 项目 / 代理路由 / 审核留痕
 	if err := selfhost.Migrate(models.DB); err != nil {
 		return err
@@ -494,9 +475,6 @@ func initDatabase() error {
 	moderation.Init()
 	// 「AI 判违规自动下架」接到软删留证（moderation 包不依赖 handlers，靠回调注入）
 	moderationhandler.RegisterModerationHooks()
-	if err := oc.MigrateEmote(models.DB); err != nil {
-		return err
-	}
 	// 自定义表情注册到渲染器（气泡由服务端渲染，需全局表；失败不影响启动）
 	oc.ReloadCustomEmotes()
 	scriptmode.RegisterCustomEmotes(oc.CustomEmoteMap())
