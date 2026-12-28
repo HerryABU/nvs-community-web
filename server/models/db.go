@@ -265,6 +265,10 @@ func CopyAllTables(src, dst *gorm.DB, onTable func(table string, rows int64)) (m
 		if strings.HasPrefix(strings.ToLower(t), "sqlite_") {
 			continue
 		}
+		// 历史遗留表（模型已移除）在目标库不存在时按源列类型兜底建表，避免复制中途报缺表
+		if err := ensureTargetTable(dst, src, t); err != nil {
+			return result, fmt.Errorf("目标库建表 %s 失败: %w", t, err)
+		}
 		var rows []map[string]interface{}
 		if err := src.Table(t).Find(&rows).Error; err != nil {
 			return result, fmt.Errorf("读取表 %s 失败: %w", t, err)
