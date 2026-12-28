@@ -2,6 +2,7 @@ package models
 
 import (
 	"encoding/json"
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -87,61 +88,79 @@ func isBinaryColumn(t string) bool {
 }
 
 func coerceBool(v interface{}) interface{} {
+	if b, ok := v.([]byte); ok {
+		return coerceBool(string(b))
+	}
 	switch x := v.(type) {
-	case bool:
-		return x
-	case int64:
-		return x != 0
-	case int:
-		return x != 0
-	case int32:
-		return x != 0
-	case float64:
-		return x != 0
 	case string:
 		return x == "1" || strings.EqualFold(x, "true") || strings.EqualFold(x, "t")
-	case []byte:
-		return coerceBool(string(x))
+	}
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.Bool:
+		return rv.Bool()
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return rv.Int() != 0
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return rv.Uint() != 0
+	case reflect.Float32, reflect.Float64:
+		return rv.Float() != 0
 	}
 	return v
 }
 
 func coerceInt(v interface{}) interface{} {
+	if b, ok := v.([]byte); ok {
+		return coerceInt(string(b))
+	}
 	switch x := v.(type) {
-	case int64, int, int32, uint, uint64:
-		return x
-	case bool:
-		if x {
-			return int64(1)
-		}
-		return int64(0)
-	case float64:
-		return int64(x)
 	case string:
 		if n, err := strconv.ParseInt(strings.TrimSpace(x), 10, 64); err == nil {
 			return n
 		}
-	case []byte:
-		return coerceInt(string(x))
+		return v
+	}
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.Bool:
+		if rv.Bool() {
+			return int64(1)
+		}
+		return int64(0)
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return rv.Int()
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return int64(rv.Uint())
+	case reflect.Float32, reflect.Float64:
+		return int64(rv.Float())
 	}
 	return v
 }
 
 func coerceFloat(v interface{}) interface{} {
+	if b, ok := v.([]byte); ok {
+		return coerceFloat(string(b))
+	}
 	switch x := v.(type) {
-	case float64, float32, int64, int:
-		return x
-	case bool:
-		if x {
-			return float64(1)
-		}
-		return float64(0)
 	case string:
 		if f, err := strconv.ParseFloat(strings.TrimSpace(x), 64); err == nil {
 			return f
 		}
-	case []byte:
-		return coerceFloat(string(x))
+		return v
+	}
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.Float32, reflect.Float64:
+		return rv.Float()
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return float64(rv.Int())
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return float64(rv.Uint())
+	case reflect.Bool:
+		if rv.Bool() {
+			return float64(1)
+		}
+		return float64(0)
 	}
 	return v
 }
