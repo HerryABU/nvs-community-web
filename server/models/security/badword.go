@@ -24,7 +24,7 @@ type BadWord struct {
 	Pattern     string    `gorm:"type:text;not null" json:"pattern"`         // 关键词或正则表达式
 	Action      string    `gorm:"size:32;default:mark" json:"action"`        // mark / delete / replace
 	Replacement string    `gorm:"type:text" json:"replacement"`              // 仅 replace 动作时使用
-	Scope       string    `gorm:"size:64;default:all" json:"scope"`          // all / chapter,comment,forum,blog
+	Scope       string    `gorm:"type:text;default:all" json:"scope"`        // all / chapter,comment,forum,blog,topic:xxx（组合范围可超 64 字符）
 	Enabled     bool      `gorm:"default:true" json:"enabled"`               // 是否启用
 	Description string    `gorm:"type:text" json:"description"`              // 规则说明
 	CreatedAt   time.Time `json:"created_at"`
