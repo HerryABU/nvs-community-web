@@ -362,7 +362,7 @@ const level2Tabs = computed(() => {
     model: models.value.length,
     vendor: vendorCount.value,
     route: null,
-    pricing: categoryPrices.value.length,
+    pricing: pricingCount.value,
   };
   return base.map((t) => ({ ...t, count: counts[t.key] ?? null }));
 });
@@ -596,6 +596,15 @@ async function toggleEnabled(row: AdminAiModel) {
 }
 
 // ---------- 创建 / 编辑 ----------
+// 厂商预设列表用于空态「一键创建」；表单内部的预设选择与预填由 PoolModelForm 自管
+const presets = ref<AiModelPreset[]>([]);
+async function loadPresets() {
+  try {
+    const res = await aiApi.aiModelPresets();
+    if (res.data.code === 0) presets.value = res.data.data.list || [];
+  } catch { /* ignore */ }
+}
+
 const quickPresets = computed(() => {
   const kindOrder = ['chat', 'image', 'video'];
   return [...presets.value]
@@ -612,9 +621,7 @@ const quickAdding = ref('');
 async function quickAdd(p: AiModelPreset) {
   // base_url 空 → 不能直接落地，改为打开弹窗并预填，让站长补自己的中转地址
   if (!p.base_url) {
-    openCreate();
-    presetKey.value = p.key;
-    applyPreset(p.key);
+    modelFormRef.value?.openCreateWithPreset(p.key);
     ElMessage.info('该厂商没有统一公共端点，请填写你自己的中转地址');
     return;
   }
@@ -676,6 +683,7 @@ const apiKeysRef = ref<any>(null);
 onMounted(() => {
   loadConfig();
   loadModels();
+  loadPresets();
 });
 </script>
 

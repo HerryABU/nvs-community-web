@@ -239,6 +239,13 @@ function openCreate() {
   dialogVisible.value = true;
 }
 
+/** 空态一键创建遇到没有统一公共端点的预设：打开表单并预填该预设，让站长补中转地址 */
+function openCreateWithPreset(key: string) {
+  openCreate();
+  presetKey.value = key;
+  applyPreset(key);
+}
+
 function openEdit(row: AdminAiModel) {
   editing.value = row;
   Object.assign(form, {
@@ -314,7 +321,7 @@ async function saveModel() {
   }
   saving.value = false;
 }
-defineExpose({ openCreate, openEdit });
+defineExpose({ openCreate, openCreateWithPreset, openEdit });
 </script>
 
 <style scoped src="./pool.css"></style>
