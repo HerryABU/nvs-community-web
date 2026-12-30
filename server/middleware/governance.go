@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	apikey "nvs-server/models/apikey"
+	"nvs-server/models/social"
 )
 
 // 警方可用的「内容治理子集」白名单。
@@ -65,19 +66,20 @@ func policeAllowed(method, path string) bool {
 }
 
 // AdminOrPoliceGovernance 管理端组级守卫：
-//   - admin：全部放行（原有行为不变）
+//   - 管理端角色（super_admin / super / admin / manager）：全部放行
 //   - police：仅白名单内的方法与路径放行，其余 403
 //   - 其它角色：403
 //
 // 注意：本中间件替代原来的 AdminRequired，但**不放宽任何非白名单路径**。
+// 建站向导创建的第一位管理员是 super_admin，必须与 admin 同样通行。
 func AdminOrPoliceGovernance() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role := UserRole(c)
-		switch role {
-		case "admin":
+		switch {
+		case social.IsElevated(role):
 			c.Next()
 			return
-		case "police":
+		case role == "police":
 			if policeAllowed(c.Request.Method, c.Request.URL.Path) {
 				auditPoliceAccess(c, "allow")
 				c.Next()
