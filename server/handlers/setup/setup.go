@@ -152,14 +152,14 @@ func SetupInstall(c *gin.Context) {
 		infra.BadRequest(c, "数据库连接失败: "+err.Error())
 		return
 	}
-	// 全量建表 + 独立功能包初始化（与 main 启动共用同一入口，避免新装站点缺少 sentiment 等模块表/绑定）
+	// 5. 切换到目标数据库并初始化默认数据
+	// 必须先挂全局 models.DB：部分模块迁移（如 selfhost.Migrate）会通过 models.SetPlatformConfig 写库
+	models.DB = target
 	if err := dbinit.BootstrapModules(target); err != nil {
+		models.DB = nil
 		infra.InternalError(c, "数据库建表失败: "+err.Error())
 		return
 	}
-
-	// 5. 切换到目标数据库并初始化默认数据
-	models.DB = target
 	models.InitDefaultForums()
 	models.InitPlatformConfigs()
 	ai.SeedDefaultAiAgents() // AI 智能体内置种子（表为空时写入）
