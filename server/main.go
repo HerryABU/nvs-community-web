@@ -18,37 +18,27 @@ import (
 	"strings"
 	"time"
 
-	"nvs-server/aisafety"
 	"nvs-server/autoupdate"
 	"nvs-server/chaptervcs"
 	"nvs-server/config"
 	"nvs-server/crypto"
 	"nvs-server/dbinit"
-	"nvs-server/gate"
 	"nvs-server/gmcmd"
 	"nvs-server/handlers/badword"
 	moderationhandler "nvs-server/handlers/moderation"
-	"nvs-server/honeypot"
 	"nvs-server/logarchive"
 	"nvs-server/middleware"
 	"nvs-server/models"
 	_ "nvs-server/models/authorai" // 触发 authorai_projects 模型注册（作者工作台 AI 写作流，与中台分库）
 	_ "nvs-server/models/softdel"  // 触发迁移辅助 / 留证钩子注册
-	"nvs-server/moderation"
-	"nvs-server/oc"
-	"nvs-server/police"
 	"nvs-server/prompttpl"
 	_ "nvs-server/readperm" // 触发 content_purchases 模型注册（#65 付费解锁）
 	"nvs-server/realtime"
-	"nvs-server/risk"
 	"nvs-server/routes"
-	"nvs-server/scriptmode"
 	"nvs-server/security"
 	"nvs-server/security/sms"
 	"nvs-server/selfhost"
-	sentimentstore "nvs-server/sentiment/store"
 	"nvs-server/sentiment/updater"
-	"nvs-server/supervise"
 	"nvs-server/tlsconfig"
 	"nvs-server/version"
 	_ "nvs-server/vipcard" // 触发 vip_cards 注册 + 覆盖 VipLevelOf 多等级钩子（#66）
@@ -416,68 +406,24 @@ func initDatabase() error {
 	sms.Init()
 	log.Printf("[sms] 验证码存储后端: %s", infra.PhoneCodeBackend())
 
-	// 全量建表（models 域模型 + 独立功能包），与建站向导/数据库迁移共用同一入口
-	if err := dbinit.MigrateAll(models.DB); err != nil {
+	// 全量建表 + 独立功能包初始化（与建站向导共用同一入口）
+	if err := dbinit.BootstrapModules(models.DB); err != nil {
 		return err
 	}
 	// AIGC 标识：挂载站长自定义角标字体（没有就用内置 Noto Sans SC 子集）
 	aimedia.InitAigcFont()
 	// 提示词模板引擎：类型文学默认框架种子（幂等）
 	prompttpl.InitSeeds()
-	// 自托管：运行时目录 / 项目 / 代理路由 / 审核留痕
-	if err := selfhost.Migrate(models.DB); err != nil {
-		return err
-	}
 	selfhost.InitManager()
 	// 四层 TCP 端口映射：启动监听并在每次 CRUD 后热重载
-	if err := selfhost.MigratePortMaps(models.DB); err != nil {
-		return err
-	}
 	selfhost.StartPortMaps()
-	// 蜜罐（独立功能包）：等级与日志策略 + 会话/事件/指纹
-	// 设 NVS_HONEYPOT_DB_PATH 则使用独立库（与业务库物理隔离，后台仍可读）
-	if err := honeypot.Bootstrap(models.DB); err != nil {
-		return err
-	}
-	// 注册门槛（邀请码/设备指纹/账号年龄）+ 充值风控 + 警方工单 + OC 表情
-	if err := gate.Migrate(models.DB); err != nil {
-		return err
-	}
-	if err := risk.Migrate(models.DB); err != nil {
-		return err
-	}
-	if err := police.Migrate(models.DB); err != nil {
-		return err
-	}
-	// AI 内容审核（独立功能包）：审核记录 / 配置 / 恶意举报者 / 隐藏内容
-	if err := moderation.Migrate(models.DB); err != nil {
-		return err
-	}
-	// AI 对话内容安全闸：配置 / 用户画像 / 事件 / 蓝队判定日志
-	if err := aisafety.Migrate(models.DB); err != nil {
-		return err
-	}
-	// 以疏代堵的「名单」子系统：可疑 / 恶意名单 + 操作日志（绥靖模式对接警方取证）
-	if err := supervise.Migrate(models.DB); err != nil {
-		return err
-	}
-	// 社区舆情守卫（话题驱动条件拦截 + 词表 + 命中记录）
-	sentimentstore.SetDB(models.DB)
-	if err := sentimentstore.Migrate(models.DB); err != nil {
-		return err
-	}
 	// 每日词表自动更新（默认关闭，站长在后台开启后才会真正请求上游）
 	updater.Start()
 	// 对话分支：把老数据（parent_id 全 0）串成链并补活跃叶子。
 	// 不做的话升级后打开旧对话只能看到最后一条 —— 数据没丢但用户以为丢了。
 	aihub.BackfillMessageParents()
-	// 审核调度器（定时批量审核论坛/评论区），失败不阻断启动
-	moderation.Init()
 	// 「AI 判违规自动下架」接到软删留证（moderation 包不依赖 handlers，靠回调注入）
 	moderationhandler.RegisterModerationHooks()
-	// 自定义表情注册到渲染器（气泡由服务端渲染，需全局表；失败不影响启动）
-	oc.ReloadCustomEmotes()
-	scriptmode.RegisterCustomEmotes(oc.CustomEmoteMap())
 	// 版本控制后端选择：NVS_VCS_BACKEND=git 时启用真实 git 仓库（需 -tags gitvcs 构建），
 	// 失败或不可用自动回落自研版本链，不阻断启动
 	chaptervcs.Init()

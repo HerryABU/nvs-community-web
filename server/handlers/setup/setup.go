@@ -152,7 +152,8 @@ func SetupInstall(c *gin.Context) {
 		infra.BadRequest(c, "数据库连接失败: "+err.Error())
 		return
 	}
-	if err := dbinit.MigrateAll(target); err != nil {
+	// 全量建表 + 独立功能包初始化（与 main 启动共用同一入口，避免新装站点缺少 sentiment 等模块表/绑定）
+	if err := dbinit.BootstrapModules(target); err != nil {
 		infra.InternalError(c, "数据库建表失败: "+err.Error())
 		return
 	}

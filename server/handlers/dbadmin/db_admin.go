@@ -20,6 +20,7 @@ import (
 	"nvs-server/config"
 	"nvs-server/dbinit"
 	"nvs-server/models"
+	sentimentstore "nvs-server/sentiment/store"
 	"nvs-server/version"
 
 	"github.com/gin-gonic/gin"
@@ -320,6 +321,8 @@ func runMigrationJob(job *dbJob, cfg models.DBConfig) {
 		finishJob(job, "error", "数据已复制，但切换连接失败: "+err.Error())
 		return
 	}
+	// 舆情守卫 store 持有独立 DB 指针，热切换后需重新绑定，避免指向已关闭的旧连接
+	sentimentstore.SetDB(models.DB)
 
 	// 5. 服务端数据库（MySQL / PostgreSQL）模式重连 Redis，SQLite 模式禁用 Redis
 	setStage(job, "收尾", "正在重连缓存并校验连接")
