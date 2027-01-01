@@ -293,7 +293,7 @@ func Get(id uint) (*Template, error) {
 // GetByKey 按 key 取单个模板（供业务侧按固定标识取用内置/自定义模板）
 func GetByKey(key string) (*Template, error) {
 	var t Template
-	if err := models.DB.Where("key = ?", key).First(&t).Error; err != nil {
+	if err := models.DB.Where(&Template{Key: key}).First(&t).Error; err != nil {
 		return nil, fmt.Errorf("模板不存在")
 	}
 	t.Vars = decodeVars(t.Variables)
@@ -358,7 +358,7 @@ func Create(in Input) (*Template, error) {
 		key = "custom-" + strconv.FormatInt(time.Now().UnixNano(), 36)
 	}
 	var n int64
-	models.DB.Model(&Template{}).Where("key = ?", key).Count(&n)
+	models.DB.Model(&Template{}).Where(&Template{Key: key}).Count(&n)
 	if n > 0 {
 		return nil, fmt.Errorf("模板标识（key）已存在")
 	}
@@ -476,7 +476,7 @@ func InitSeeds() {
 	now := time.Now()
 	for i, s := range builtinSeeds {
 		var n int64
-		models.DB.Model(&Template{}).Where("key = ?", s.Key).Count(&n)
+		models.DB.Model(&Template{}).Where(&Template{Key: s.Key}).Count(&n)
 		if n > 0 {
 			continue
 		}

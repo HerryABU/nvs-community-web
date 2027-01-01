@@ -1131,7 +1131,7 @@ func CampScanStatus(c *gin.Context) {
 	}
 	var row statusRow
 	var raw models.PlatformConfig
-	if err := models.DB.Where("key = ?", "camp_scan_last").First(&raw).Error; err == nil {
+	if err := models.DB.Where(&models.PlatformConfig{Key: "camp_scan_last"}).First(&raw).Error; err == nil {
 		_ = json.Unmarshal([]byte(raw.Value), &row)
 	}
 	infra.Success(c, gin.H{"last": row})

@@ -81,7 +81,7 @@ func CreateEmote(userID uint, key, url, note string) (*Emote, error) {
 		return nil, err
 	}
 	var exist Emote
-	if err := models.DB.Where("key = ?", key).First(&exist).Error; err == nil {
+	if err := models.DB.Where(&Emote{Key: key}).First(&exist).Error; err == nil {
 		if exist.UserID == userID {
 			return nil, errors.New("你已经用这个表情键了，换个名字或先删除")
 		}
