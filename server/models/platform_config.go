@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	"nvs-server/config"
 	"nvs-server/realname"
 )
@@ -149,7 +151,9 @@ func GetPlatformConfig(key string) string {
 		return ""
 	}
 	var cfg PlatformConfig
-	if err := DB.Where("key = ?", key).First(&cfg).Error; err != nil {
+	// key 在 MySQL 中是保留字，裸 "key = ?" 会 1064 语法错误；
+	// 用 struct 条件让 GORM 按方言正确加引号（MySQL 反引号 / PG 双引号）。
+	if err := DB.Where(&PlatformConfig{Key: key}).First(&cfg).Error; err != nil {
 		return ""
 	}
 	return cfg.Value
@@ -158,11 +162,13 @@ func GetPlatformConfig(key string) string {
 // SetPlatformConfig 设置平台配置值（自动 upsert）
 func SetPlatformConfig(key, value string) error {
 	var cfg PlatformConfig
-	err := DB.Where("key = ?", key).First(&cfg).Error
+	err := DB.Where(&PlatformConfig{Key: key}).First(&cfg).Error
+	if err != nil && err != gorm.ErrRecordNotFound {
+		return err
+	}
 	now := time.Now()
-	if err != nil {
-		cfg = PlatformConfig{Key: key, Value: value, UpdatedAt: now}
-		return DB.Create(&cfg).Error
+	if err == gorm.ErrRecordNotFound {
+		return DB.Create(&PlatformConfig{Key: key, Value: value, UpdatedAt: now}).Error
 	}
 	cfg.Value = value
 	cfg.UpdatedAt = now
@@ -242,7 +248,7 @@ func InitPlatformConfigs() {
 	}
 	for k, v := range defaults {
 		var count int64
-		DB.Model(&PlatformConfig{}).Where("key = ?", k).Count(&count)
+		DB.Model(&PlatformConfig{}).Where(&PlatformConfig{Key: k}).Count(&count)
 		if count == 0 {
 			DB.Create(&PlatformConfig{Key: k, Value: v, UpdatedAt: time.Now()})
 		}
@@ -395,7 +401,7 @@ const (
 // 用于区分「管理端从未配置（回退 .env）」与「主动清空（以 DB 空值为准）」。
 func platformConfigExists(key string) bool {
 	var cnt int64
-	DB.Model(&PlatformConfig{}).Where("key = ?", key).Count(&cnt)
+	DB.Model(&PlatformConfig{}).Where(&PlatformConfig{Key: key}).Count(&cnt)
 	return cnt > 0
 }
 
