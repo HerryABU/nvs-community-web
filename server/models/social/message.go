@@ -1,6 +1,7 @@
 package social
 
 import (
+	"sort"
 	"time"
 
 	"gorm.io/gorm"
@@ -63,18 +64,18 @@ func visibleWhere(userID uint) (string, []interface{}) {
 // ListConversations 我的会话列表：按最后一条消息时间倒序。
 // 每个会话携带对方用户信息、最后一条消息与未读数。
 func ListConversations(userID uint) ([]Conversation, error) {
-	// 1. 聚合出所有与我通过消息的对方ID（排除我已删除的一侧），按最后消息时间倒序
+	// 1. 聚合出所有与我通过消息的对方ID（排除我已删除的一侧）。
+	// 不聚合时间列：SQLite 下 MAX(created_at) 返回文本，无法直接 Scan 到 time.Time；
+	// 最后消息时间由第 3 步读取的 Message.CreatedAt 统一提供，三库行为一致。
 	type peerRow struct {
-		PeerID uint      `gorm:"column:peer_id"`
-		LastAt time.Time `gorm:"column:last_at"`
+		PeerID uint `gorm:"column:peer_id"`
 	}
 	cond, args := visibleWhere(userID)
 	var rows []peerRow
 	err := models.DB.Model(&Message{}).
-		Select("CASE WHEN sender_id = ? THEN receiver_id ELSE sender_id END AS peer_id, MAX(created_at) AS last_at", userID).
+		Select("CASE WHEN sender_id = ? THEN receiver_id ELSE sender_id END AS peer_id", userID).
 		Where(cond, args...).
 		Group("peer_id").
-		Order("last_at DESC").
 		Scan(&rows).Error
 	if err != nil {
 		return nil, err
@@ -120,7 +121,7 @@ func ListConversations(userID uint) ([]Conversation, error) {
 			PeerID:      r.PeerID,
 			LastMessage: &last,
 			Unread:      unread,
-			LastAt:      r.LastAt,
+			LastAt:      last.CreatedAt,
 		}
 		if u, ok := peerMap[r.PeerID]; ok {
 			conv.PeerUsername = u.Username
@@ -129,6 +130,7 @@ func ListConversations(userID uint) ([]Conversation, error) {
 		}
 		convs = append(convs, conv)
 	}
+	sort.Slice(convs, func(i, j int) bool { return convs[i].LastAt.After(convs[j].LastAt) })
 	return convs, nil
 }
 
